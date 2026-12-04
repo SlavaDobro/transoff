@@ -1,0 +1,45 @@
+# Трансофф
+
+Единый сайт транспортной компании «Трансофф»: три направления (межгород, негабарит, город) вместо трёх отдельных сайтов. Только для юридических лиц.
+
+Стек: SvelteKit 3, Svelte 5, Tailwind CSS 4, GSAP. Сервер на Node (`@sveltejs/adapter-node`).
+
+## Запуск
+
+```sh
+npm install
+npm run dev
+```
+
+Проверка типов: `npm run check`. Сборка: `npm run build`, затем `node build`.
+
+## Docker
+
+```sh
+cp .env.example .env   # заполнить переменные
+docker compose up -d --build
+```
+
+Сайт поднимется на порту 3000. Заявки пишутся в том `leads` (`/data/leads.jsonl`) и, если заданы переменные, уходят в Telegram или на вебхук.
+
+## Переменные окружения
+
+| Переменная | Зачем |
+| --- | --- |
+| `ORIGIN` | Публичный адрес сайта, например `https://transoff.ru` |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Отправка заявок в Telegram |
+| `LEAD_WEBHOOK_URL` | POST с JSON заявки в CRM |
+| `LEADS_FILE` | Файл с копией каждой заявки |
+
+## Где что лежит
+
+- `src/lib/content/` — весь контент. `divisions.ts` (направления), `services.ts` (страницы услуг), `company.ts` (контакты, цифры, отзывы, вакансии), `articles.json` (статьи). Новая услуга — новый объект в `services.ts`: страница, пункт меню и строка в sitemap появятся сами.
+- `src/lib/content/site.ts` — навигация и таблица 301-редиректов со старых адресов трёх сайтов.
+- `src/lib/components/HeroMap.svelte` — карта на первом экране. Маршруты и подписи: `src/lib/map/routes.ts`.
+- `src/lib/fit.ts` — правила подбора машины по массе и габаритам груза.
+- `src/routes/api/lead/+server.ts` — приём заявок.
+
+## Служебные скрипты
+
+- `npm run map` — пересобирает `src/lib/map/russia.json` (контур страны, параллели, города, схема Москвы) из Natural Earth.
+- `node scripts/import-articles.mjs <папка с html>` — переносит статьи из выгрузки старого сайта в `articles.json`.

@@ -1,0 +1,181 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import type { Nav } from '#lib/content/site.ts';
+	import { tel } from '#lib/format.ts';
+
+	const nav = $derived(page.data.nav as Nav);
+	const year = new Date().getFullYear();
+</script>
+
+<footer class="footer on-dark">
+	<div class="wrap">
+		<div class="top">
+			<div class="brand">
+				<a class="logo" href="/">TRANSOFF</a>
+				<p>Транспортно-логистическая компания для юридических лиц. Перевозки по России и СНГ.</p>
+				<a class="phone nums" href={nav.company.phoneHref}>{nav.company.phone}</a>
+				<a class="link" href="mailto:{nav.company.email}">{nav.company.email}</a>
+			</div>
+
+			<nav class="columns" aria-label="Карта сайта">
+				{#each nav.divisions as d (d.id)}
+					{@const list = nav.services.filter((s) => s.division === d.id)}
+					<div class="column">
+						<a class="sign sign-sm sign-{d.id}" href="/{d.path}">{d.sign}</a>
+						<ul>
+							{#each list as s (s.path)}
+								<li><a href="/{s.path}">{s.title}</a></li>
+							{/each}
+							{#if d.phone}
+								<li class="direct">
+									Логисты направления<br />
+									<a class="nums" href={tel(d.phone)}>{d.phone}</a>
+								</li>
+							{/if}
+						</ul>
+					</div>
+				{/each}
+				<div class="column">
+					<p class="column-title">Компания</p>
+					<ul>
+						{#each nav.links as link (link.href)}
+							<li><a href={link.href}>{link.label}</a></li>
+						{/each}
+						{#each nav.company.socials as social (social.href)}
+							<li><a href={social.href} target="_blank" rel="noopener">{social.label}</a></li>
+						{/each}
+					</ul>
+				</div>
+			</nav>
+		</div>
+
+		<div class="bottom">
+			<p>© {year} Трансофф. Работаем только с юридическими лицами и ИП.</p>
+			<p>{nav.company.address}, {nav.company.metro}</p>
+			<a class="link" href="/politika">Политика конфиденциальности</a>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.footer {
+		padding-block: clamp(3rem, 7vw, 5.5rem) 2rem;
+		background: var(--color-night);
+		color: #dbe8f2;
+		font-size: 0.9375rem;
+	}
+
+	.top {
+		display: grid;
+		gap: 3rem;
+	}
+
+	.brand {
+		display: grid;
+		gap: 0.75rem;
+		justify-items: start;
+		align-content: start;
+		max-width: 22rem;
+	}
+
+	.logo {
+		font-family: var(--font-display);
+		font-weight: 720;
+		font-size: 2.5rem;
+		line-height: 1;
+		letter-spacing: 0.04em;
+		color: #fff;
+	}
+
+	.phone {
+		margin-top: 0.5rem;
+		font-family: var(--font-display);
+		font-weight: 620;
+		font-size: 2.25rem;
+		line-height: 1;
+		color: #fff;
+	}
+
+	.columns {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 2.5rem 1.5rem;
+	}
+
+	.column {
+		display: grid;
+		gap: 1rem;
+		align-content: start;
+		justify-items: start;
+	}
+
+	.column-title {
+		font-family: var(--font-display);
+		font-weight: 650;
+		font-size: 1.25rem;
+		line-height: 1.45;
+		color: #fff;
+	}
+
+	.column ul {
+		display: grid;
+		gap: 0.1rem;
+	}
+
+	.column li a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		transition: color 150ms var(--ease-out);
+	}
+
+	@media (hover: hover) {
+		.column li a:hover {
+			color: #fff;
+		}
+	}
+
+	.direct {
+		margin-top: 0.6rem;
+		font-size: 0.8125rem;
+		line-height: 1.4;
+		color: var(--color-haze);
+	}
+
+	.direct a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		font-size: 0.9375rem;
+		font-weight: 600;
+		color: #dbe8f2;
+	}
+
+	.bottom {
+		display: grid;
+		gap: 0.5rem;
+		margin-top: clamp(2.5rem, 6vw, 4.5rem);
+		padding-top: 1.5rem;
+		border-top: 1px solid rgb(255 255 255 / 0.14);
+		font-size: 0.8125rem;
+		color: var(--color-haze);
+	}
+
+	@media (min-width: 48rem) {
+		.columns {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.bottom {
+			grid-template-columns: auto 1fr auto;
+			gap: 2rem;
+		}
+	}
+
+	@media (min-width: 72rem) {
+		.top {
+			grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+			gap: 4rem;
+		}
+	}
+</style>

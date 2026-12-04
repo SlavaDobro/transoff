@@ -1,0 +1,40 @@
+<script lang="ts">
+	import '../app.css';
+	import Header from '#lib/components/Header.svelte';
+	import Footer from '#lib/components/Footer.svelte';
+	import LeadForm from '#lib/components/LeadForm.svelte';
+	import type { LayoutProps } from './$types';
+
+	let { children }: LayoutProps = $props();
+</script>
+
+<svelte:head>
+	<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</svelte:head>
+
+<a class="skip" href="#content">Перейти к содержанию</a>
+<Header />
+<main id="content">
+	{@render children()}
+</main>
+<LeadForm />
+<Footer />
+
+<style>
+	.skip {
+		position: fixed;
+		z-index: 50;
+		top: 0.5rem;
+		left: 0.5rem;
+		padding: 0.75rem 1rem;
+		border-radius: 0.5rem;
+		background: #fff;
+		color: var(--color-ink);
+		font-weight: 600;
+		translate: 0 -200%;
+	}
+
+	.skip:focus-visible {
+		translate: 0 0;
+	}
+</style>
