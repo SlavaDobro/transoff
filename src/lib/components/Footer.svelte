@@ -50,7 +50,7 @@
 		</div>
 
 		<div class="bottom">
-			<p>© {year} Трансофф. Работаем только с юридическими лицами и ИП.</p>
+			<p>© {year} Трансофф</p>
 			<p>{nav.company.address}, {nav.company.metro}</p>
 			<a class="link" href="/politika">Политика конфиденциальности</a>
 			<p class="credit">Рельеф на карте: SRTM, GMTED, ETOPO1 (Terrain Tiles, AWS Open Data)</p>

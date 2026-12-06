@@ -153,10 +153,6 @@
 				<a class="btn btn-primary" href="#raschet" onclick={toForm}>Рассчитать с этими параметрами</a>
 				<a class="link" href={result.href}>{result.link}</a>
 			</div>
-			<p class="fine">
-				Подбор предварительный. Точные размеры кузова, массу и необходимость разрешения логист
-				проверит при расчёте.
-			</p>
 		</div>
 	</div>
 </div>
@@ -365,12 +361,6 @@
 		align-items: center;
 		gap: 0.875rem 1.5rem;
 		margin-top: 0.25rem;
-	}
-
-	.fine {
-		font-size: 0.8125rem;
-		color: var(--color-muted);
-		max-width: 38rem;
 	}
 
 	@media (min-width: 64rem) {

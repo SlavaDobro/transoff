@@ -29,7 +29,6 @@
 		{#if d.id === 'negabarit'}
 			<figure class="gauge-fig">
 				<div class="gauge-rig"><Vehicle id="tral" cargo={{ l: 8.2, h: 3.3 }} gauge over /></div>
-				<figcaption>{nbsp('С грузом высотой 3,3 м автопоезд выше 4 метров: это негабарит, нужно разрешение. Пришлите размеры, и мы проверим ваш груз.')}</figcaption>
 			</figure>
 		{:else}
 			<CityAccess />
@@ -99,12 +98,6 @@
 	.gauge-rig {
 		color: #fff;
 		--vehicle-fill: var(--color-night);
-	}
-
-	.gauge-fig figcaption {
-		max-width: 28rem;
-		font-size: 0.9375rem;
-		color: var(--color-haze);
 	}
 
 	.hero-actions {

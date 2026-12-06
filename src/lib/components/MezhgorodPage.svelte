@@ -107,7 +107,6 @@
 					</li>
 				{/each}
 			</ol>
-			<figcaption>Длина строки по километрам. Расстояния округлены, точный маршрут считает логист.</figcaption>
 		</figure>
 	{/snippet}
 	<div class="hero-actions">
@@ -406,12 +405,6 @@
 
 	.km small {
 		font-size: 0.75em;
-		color: var(--color-haze);
-	}
-
-	.reach figcaption {
-		font-size: 0.8125rem;
-		line-height: 1.45;
 		color: var(--color-haze);
 	}
 

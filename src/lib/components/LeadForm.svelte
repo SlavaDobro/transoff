@@ -209,7 +209,6 @@
 					<dd><a class="link" href="mailto:{direct?.email ?? company.email}">{direct?.email ?? company.email}</a></dd>
 				</div>
 			</dl>
-			<p class="b2b">Работаем только с юридическими лицами и ИП.</p>
 		</div>
 
 		{#if status === 'sent'}
@@ -473,11 +472,6 @@
 		font-weight: 350;
 		font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
 		line-height: 1.1;
-	}
-
-	.b2b {
-		font-size: 0.9375rem;
-		color: var(--color-muted);
 	}
 
 	.form,

@@ -8,7 +8,6 @@
 		text: string;
 		href: string;
 		link: string;
-		legend: string;
 	};
 
 	const tabs: Tab[] = [
@@ -17,24 +16,21 @@
 			sign: 'Межгород',
 			text: 'Габаритные грузы по России и СНГ. Отдельная машина от 1,5 до 20 тонн или место в сборном рейсе.',
 			href: '/mezhgorod',
-			link: 'Перевозки по трассе',
-			legend: 'Магистрали по России и СНГ из Москвы и Обнинска'
+			link: 'Перевозки по трассе'
 		},
 		{
 			id: 'negabarit',
 			sign: 'Негабарит',
 			text: 'Техника и оборудование, которые не помещаются в обычный кузов. Подбираем трал, маршрут и разрешения.',
 			href: '/negabarit',
-			link: 'Негабаритные перевозки',
-			legend: 'Удалённые объекты и месторождения'
+			link: 'Негабаритные перевозки'
 		},
 		{
 			id: 'gorod',
 			sign: 'Город',
 			text: 'Доставка по Москве и области для бизнеса: машины до 1,5 и до 5 тонн, подача к окну погрузки.',
 			href: '/gorod',
-			link: 'Городские перевозки',
-			legend: 'Москва, область, Обнинск, Калуга, Тула'
+			link: 'Городские перевозки'
 		}
 	];
 
@@ -48,9 +44,6 @@
 
 	let mode = $state<DivisionId>('mezhgorod');
 	const active = $derived(tabs.find((t) => t.id === mode) ?? tabs[0]);
-	/** Посетитель остановил движение на карте. */
-	let paused = $state(false);
-
 	let tabEls: HTMLButtonElement[] = $state([]);
 	let thumb = $state({ x: 0, w: 0 });
 
@@ -92,7 +85,7 @@
 	</div>
 
 	<div class="map-area" aria-hidden="true">
-		<HeroGlobe {mode} {paused} />
+		<HeroGlobe {mode} />
 	</div>
 
 	<div class="wrap dock">
@@ -111,7 +104,6 @@
 			{/each}
 		</div>
 
-		<p class="legend" aria-hidden="true">{#key mode}<span>{active.legend}</span>{/key}</p>
 
 		<dl class="facts nums">
 			{#each facts as f (f.label)}
@@ -121,15 +113,6 @@
 				</div>
 			{/each}
 		</dl>
-
-		<button
-			class="motion"
-			type="button"
-			onclick={() => (paused = !paused)}
-		>
-			<span class="glyph" class:play={paused} aria-hidden="true"></span>
-			{paused ? 'Запустить' : 'Пауза'}<span class="sr-only"> движение на карте</span>
-		</button>
 	</div>
 </section>
 
@@ -327,22 +310,6 @@
 		}
 	}
 
-	/* подпись забирает свободное место и переносится внутри себя, а не роняет всю полосу на вторую строку */
-	.legend {
-		flex: 1 1 0;
-		min-width: 9rem;
-		max-width: 22rem;
-		font-size: 0.875rem;
-		line-height: 1.4;
-		text-wrap: balance;
-		color: var(--color-haze);
-	}
-
-	.legend span {
-		display: block;
-		animation: swap 300ms var(--ease-out) both;
-	}
-
 	.facts {
 		display: flex;
 		gap: clamp(1.25rem, 2.5vw, 2.5rem);
@@ -366,44 +333,7 @@
 		color: var(--color-haze);
 	}
 
-	.motion {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		min-height: 2.75rem;
-		padding: 0 0.25rem;
-		color: var(--color-haze);
-		font-size: 0.875rem;
-		white-space: nowrap;
-		transition: color 150ms var(--ease-out);
-	}
-
-	.glyph {
-		width: 0.5rem;
-		height: 0.625rem;
-		border-inline: 0.1875rem solid currentColor;
-	}
-
-	.glyph.play {
-		width: 0;
-		height: 0;
-		border-block: 0.3125rem solid transparent;
-		border-inline: 0.5rem solid currentColor;
-		border-right-width: 0;
-	}
-
-	@media (hover: hover) {
-		.motion:hover {
-			color: #fff;
-		}
-	}
-
-	/* при «уменьшить движение» машины на карте и так стоят */
 	@media (prefers-reduced-motion: reduce) {
-		.motion {
-			display: none;
-		}
-
 		.thumb {
 			transition: none;
 		}
@@ -412,10 +342,6 @@
 	@media (max-width: 79.99rem) {
 		.facts {
 			display: none;
-		}
-
-		.motion {
-			margin-left: auto;
 		}
 	}
 
@@ -457,14 +383,6 @@
 
 		.tab {
 			padding: 0 0.5rem;
-		}
-
-		.legend {
-			flex: 1;
-		}
-
-		.motion {
-			margin-left: 0;
 		}
 	}
 </style>
