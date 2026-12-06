@@ -220,7 +220,8 @@
 		// лёгкое покачивание, пока на шар смотрят
 		const drifting = !reduce && !paused && mode !== 'gorod' && !tw;
 		if (drifting) driftT += dt;
-		const drift = reduce ? 0 : Math.sin((driftT / 26000) * Math.PI * 2) * 2.5;
+		// покачивание гаснет вместе с рельефом: в «Городе» 2,5° долготы — это 150 км, Москва уехала бы за край
+		const drift = reduce ? 0 : Math.sin((driftT / 26000) * Math.PI * 2) * 2.5 * (1 - cur.dim);
 
 		const v: View = {
 			lon: cur.lon + drift,
@@ -275,10 +276,16 @@
 			const far = r.to.filter((id) => !inside[id]);
 			if (!far.length) continue;
 			// последняя точка трассы внутри кадра и край, через который она уходит
+			// ярлычок только там, где трасса побывала в кадре и вышла из него
 			let prev: Pt | null = null;
 			for (const w of r.pts) {
 				const p = pt(w);
-				if (prev && !(p.x > f.x0 && p.x < f.x1 && p.y > f.y0 && p.y < f.y1)) {
+				const ins = p.x > f.x0 && p.x < f.x1 && p.y > f.y0 && p.y < f.y1;
+				if (!prev) {
+					if (ins) prev = p;
+					continue;
+				}
+				if (!ins) {
 					const edge = p.x <= f.x0 ? 'l' : p.x >= f.x1 ? 'r' : p.y <= f.y0 ? 't' : 'b';
 					const angle = (Math.atan2(p.y - prev.y, p.x - prev.x) * 180) / Math.PI;
 					// на узком экране ярлычок короче: только ближайший город направления
