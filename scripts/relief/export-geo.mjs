@@ -1,9 +1,10 @@
 // Экспорт параметров проекции карты сайта и контуров стран для построения рельефа.
 import fs from 'node:fs';
+import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
-const project = process.argv[2];
+const project = path.resolve(process.argv[2]);
 const out = process.argv[3];
 const require = createRequire(project + '/package.json');
 const { geoConicEqualArea, geoPath } = await import(pathToFileURL(require.resolve('d3-geo')).href);

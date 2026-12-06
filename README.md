@@ -35,7 +35,7 @@ docker compose up -d --build
 
 - `src/lib/content/` — весь контент. `divisions.ts` (направления), `services.ts` (страницы услуг), `company.ts` (контакты, цифры, отзывы, вакансии), `articles.json` (статьи). Новая услуга — новый объект в `services.ts`: страница, пункт меню и строка в sitemap появятся сами.
 - `src/lib/content/site.ts` — навигация и таблица 301-редиректов со старых адресов трёх сайтов.
-- `src/lib/components/HeroMap.svelte` — карта на первом экране: рельеф-рендер `static/map/russia-*.webp`, поверх дуги и подписи из `src/lib/map/relief.json`.
+- `src/lib/components/HeroGlobe.svelte` — глобус на первом экране (WebGL2, `src/lib/map/globe.ts`); без WebGL2 показывается плоская карта `HeroMap.svelte`.
 - `src/lib/fit.ts` — правила подбора машины по массе и габаритам груза.
 - `src/routes/api/lead/+server.ts` — приём заявок.
 

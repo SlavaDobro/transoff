@@ -1,5 +1,5 @@
 <script lang="ts">
-	import HeroMap from './HeroMap.svelte';
+	import HeroGlobe from './HeroGlobe.svelte';
 	import type { DivisionId } from '#lib/content/types.ts';
 
 	type Tab = {
@@ -92,7 +92,7 @@
 	</div>
 
 	<div class="map-area" aria-hidden="true">
-		<HeroMap {mode} {paused} />
+		<HeroGlobe {mode} {paused} />
 	</div>
 
 	<div class="wrap dock">
@@ -437,8 +437,9 @@
 		.map-area {
 			position: relative;
 			inset: auto;
-			aspect-ratio: 2;
-			margin: 0.75rem 0 0;
+			/* Россия вписывается по ширине: площадка чуть выше обычной полосы */
+			aspect-ratio: 1.5;
+			margin: 0.25rem 0 0;
 		}
 
 		.dock {
