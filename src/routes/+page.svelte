@@ -7,6 +7,7 @@
 	import Vehicle from '#lib/components/Vehicle.svelte';
 	import DocStack from '#lib/components/DocStack.svelte';
 	import Clients from '#lib/components/Clients.svelte';
+	import RouteSteps from '#lib/components/RouteSteps.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { nbsp } from '#lib/format.ts';
 	import { countUp } from '#lib/count-up.ts';
@@ -125,17 +126,7 @@
 	<div class="wrap process-grid">
 		<div>
 			<h2 class="display h-section">От заявки до подачи машины</h2>
-			<ol class="steps">
-				{#each data.steps as step, i (step.title)}
-					<li>
-						<span class="num display" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-						<div>
-							<h3>{step.title}</h3>
-							<p>{nbsp(step.text)}</p>
-						</div>
-					</li>
-				{/each}
-			</ol>
+			<div class="steps"><RouteSteps items={data.steps} /></div>
 		</div>
 		<div>
 			<h2 class="display h-block perks-title">Что получает клиент</h2>
@@ -190,8 +181,7 @@
 	}
 
 	/* разделитель из огоньков — тот же мотив, что и карта на первом экране */
-	.direction,
-	.steps li {
+	.direction {
 		border-top: 0 !important;
 		background: radial-gradient(circle, var(--color-edge) 1.1px, transparent 1.6px) 0 0 / 9px 3px repeat-x;
 	}
@@ -311,22 +301,6 @@
 		margin-top: clamp(1.5rem, 4vw, 2.5rem);
 	}
 
-	.steps li {
-		display: grid;
-		grid-template-columns: 3.75rem minmax(0, 1fr);
-		gap: 1rem;
-		padding-block: 1.25rem;
-		border-top: 1px solid var(--color-line);
-	}
-
-	.num {
-		font-size: 2.5rem;
-		font-weight: 300;
-		line-height: 1;
-		color: var(--color-road);
-	}
-
-	.steps h3,
 	.perks h3 {
 		font-weight: 550;
 		font-size: 1.0625rem;
@@ -334,7 +308,6 @@
 		margin-bottom: 0.3rem;
 	}
 
-	.steps p,
 	.perks p {
 		color: var(--color-body);
 		max-width: 34rem;

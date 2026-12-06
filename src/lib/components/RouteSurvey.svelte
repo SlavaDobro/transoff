@@ -324,7 +324,6 @@
 	.stops {
 		display: grid;
 		gap: 0.75rem 1.5rem;
-		counter-reset: stop;
 	}
 
 	.stops li {
@@ -334,7 +333,6 @@
 		padding-top: 0.9rem;
 		border-top: 1px solid rgb(255 255 255 / 0.2);
 		color: var(--color-haze);
-		counter-increment: stop;
 		transition:
 			color 300ms var(--ease-out),
 			border-color 300ms var(--ease-out);
@@ -347,10 +345,15 @@
 	}
 
 	.stops h3::before {
-		content: counter(stop) '  ' / '';
-		color: var(--color-edge);
-		font-variant-numeric: tabular-nums;
-		white-space: pre;
+		/* ещё не проверено: пустое кольцо, проверено: галочка */
+		content: '';
+		display: inline-block;
+		width: 0.55rem;
+		height: 0.55rem;
+		margin-right: 0.6rem;
+		border: 1.5px solid var(--color-edge);
+		border-radius: 50%;
+		vertical-align: 0.05em;
 		transition: color 300ms var(--ease-out);
 	}
 
@@ -369,7 +372,11 @@
 	}
 
 	.stops li.done h3::before {
-		content: '✓  ' / '';
+		content: '✓' / '';
+		width: auto;
+		height: auto;
+		margin-right: 0.45rem;
+		border: 0;
 		color: var(--color-beacon);
 	}
 

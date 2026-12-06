@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Section } from '#lib/content/types.ts';
 	import { nbsp } from '#lib/format.ts';
+	import RouteSteps from './RouteSteps.svelte';
 
 	let { sections }: { sections: Section[] } = $props();
 </script>
@@ -32,17 +33,7 @@
 						{/each}
 					</ul>
 				{:else if section.type === 'steps'}
-					<ol class="steps">
-						{#each section.items as item, j (j)}
-							<li>
-								<span class="num display" aria-hidden="true">{String(j + 1).padStart(2, '0')}</span>
-								<div>
-									<h3>{nbsp(item.title)}</h3>
-									<p>{nbsp(item.text)}</p>
-								</div>
-							</li>
-						{/each}
-					</ol>
+					<RouteSteps items={section.items} />
 				{:else if section.type === 'table'}
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex: область с прокруткой должна быть доступна с клавиатуры -->
 					<div class="table-scroll" tabindex="0" role="region" aria-label={section.title}>
@@ -150,34 +141,6 @@
 
 	.items.plain li p {
 		color: var(--color-ink);
-	}
-
-	.steps {
-		display: grid;
-	}
-
-	.steps li {
-		display: grid;
-		grid-template-columns: 3.5rem minmax(0, 1fr);
-		gap: 1rem;
-		padding-block: 1.25rem;
-		border-top: 1px solid var(--color-line);
-	}
-
-	.steps li > div {
-		display: grid;
-		gap: 0.35rem;
-		max-width: 40rem;
-	}
-
-	.steps p {
-		color: var(--color-body);
-	}
-
-	.num {
-		font-size: 2.5rem;
-		line-height: 0.9;
-		color: var(--color-road);
 	}
 
 	.table-scroll {
