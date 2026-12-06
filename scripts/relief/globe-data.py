@@ -27,7 +27,7 @@ data = {
         {'name': 'МКАД', 'll': [pt(p) for p in smooth(MKAD_LL)]},
         {'name': 'ЦКАД', 'll': [pt(p) for p in ring_ll(52, 96)]},
     ],
-    # трассы из центра наружу, в пределах 160 км: по ним же идут огоньки доставки
+    # трассы из центра наружу, в пределах 160 км
     'highways': [{'name': nm, 'll': [pt(p) for p in dense(smooth(pts), 3) if near(p, 160)]} for nm, pts in ROADS_MSK],
 }
 s = json.dumps(data, ensure_ascii=False, separators=(',', ':'))

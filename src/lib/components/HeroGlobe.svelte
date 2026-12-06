@@ -41,10 +41,15 @@
 	};
 	/** Трассы к городам с сайта: где они уходят за край схемы, стоит ярлычок направления. */
 	const DIRS: Record<string, string[]> = { 'М-3': ['obninsk', 'kaluga'], 'М-2': ['tula'], 'М-7': ['vladimir', 'nn'], 'М-8': ['yaroslavl'] };
-	/** По этим трассам из центра идут огоньки доставки: номер трассы, длительность пробега, сдвиг старта. */
-	const CARGO: [string, number, number][] = [
-		['М-3', 9, 0], ['М-2', 11, 4], ['М-7', 10, 2], ['М-8', 12, 7], ['М-10', 10, 5], ['М-4', 12, 1], ['М-5', 11, 8], ['М-1', 13, 3]
-	];
+	/**
+	 * Волна доставки: контур МКАД расходится от Кремля и растёт до ЦКАД.
+	 * Три волны по кругу WAVE секунд, сдвинуты на треть: новая каждые WAVE / 3 секунды.
+	 * Масштаб растёт равномерно от WAVE_FROM до WAVE_TO, поэтому момент, когда волна
+	 * доходит до города, считается заранее, и город вспыхивает ровно тогда.
+	 */
+	const WAVE = 6;
+	const WAVE_FROM = 0.12;
+	const WAVE_TO = 3.1;
 
 	const city = Object.fromEntries(data.cities.map((c) => [c.id, { ...c, w: dir(c.ll[0], c.ll[1]) }]));
 	const moscow = city.moscow;
@@ -65,9 +70,6 @@
 		return { name: r.name, pts, tag: r.name === 'ЦКАД' ? pts[Math.round(pts.length / 8)] : pts[top] };
 	});
 	const roads = data.highways.map((h) => ({ name: h.name, pts: toW(h.ll), to: DIRS[h.name] ?? null }));
-	const cargo = CARGO.map(([name, dur, at]) => ({ road: roads.findIndex((r) => r.name === name), dur, at })).filter(
-		(c) => c.road >= 0
-	);
 
 	/** Крайние точки России: камера подбирает приближение так, чтобы страна и дуги заняли всю площадку. */
 	const EXTENT = [
@@ -103,6 +105,9 @@
 		roads: string[];
 		exits: Exit[];
 		inside: Record<string, boolean>;
+		center: Pt;
+		/** Через сколько секунд от начала круга волна доходит до подмосковного города. */
+		ping: Record<string, number>;
 	};
 	let ov = $state<{
 		pts: Record<string, Pt>;
@@ -116,14 +121,6 @@
 	let ready = $state(false);
 	let canvas = $state<HTMLCanvasElement>();
 	let host = $state<HTMLElement>();
-	let svg = $state<SVGSVGElement>();
-
-	// кнопка «Пауза» останавливает и огоньки доставки
-	$effect(() => {
-		if (!svg) return;
-		if (paused) svg.pauseAnimations();
-		else svg.unpauseAnimations();
-	});
 
 	// --- состояние камеры -----------------------------------------------------------------------
 	let cur = { lon: AIM.mezhgorod.lon, lat: AIM.mezhgorod.lat, k: 1, dim: 0, ox: 0, oy: 0 };
@@ -300,7 +297,20 @@
 				prev = p;
 			}
 		}
+		// средний радиус МКАД на экране: по нему считаем, когда волна дойдёт до города
+		const c = pts.moscow;
+		const mk = rings[2].pts.map(pt);
+		const rMkad = mk.reduce((acc, p) => acc + Math.hypot(p.x - c.x, p.y - c.y), 0) / mk.length || 1;
+		const ping: Record<string, number> = {};
+		for (const t of towns) {
+			const p = pts[t.id];
+			const sc = Math.hypot(p.x - c.x, p.y - c.y) / rMkad;
+			const at = ((sc - WAVE_FROM) / (WAVE_TO - WAVE_FROM)) * WAVE;
+			ping[t.id] = ((at % (WAVE / 3)) + WAVE / 3) % (WAVE / 3);
+		}
 		return {
+			center: c,
+			ping,
 			rings: rings.map((r) => ({ name: r.name, d: path(r.pts, b, v, true), tag: pt(r.tag) })),
 			roads: roads.map((r) => path(r.pts, b, v)),
 			exits,
@@ -372,7 +382,7 @@
 		<canvas bind:this={canvas}></canvas>
 
 		{#if ov && ready}
-			<svg aria-hidden="true" bind:this={svg}>
+			<svg aria-hidden="true">
 				{#key arcMode}
 					<g class="arcs">
 						{#each ov.arcs as a, i (a.to)}
@@ -396,20 +406,16 @@
 						{/each}
 						{#each sc.rings as r (r.name)}<path class="ring" data-ring={r.name} d={r.d} />{/each}
 						{#if !reduce}
-							{#each cargo as c (c.road)}
-								<circle class="cargo" r="2.25">
-									<animateMotion dur="{c.dur}s" begin="-{c.at}s" repeatCount="indefinite">
-										<mpath href="#hg-road-{c.road}" />
-									</animateMotion>
-									<animate
-										attributeName="opacity"
-										values="0;1;1;0"
-										keyTimes="0;0.08;0.75;1"
-										dur="{c.dur}s"
-										begin="-{c.at}s"
-										repeatCount="indefinite"
-									/>
-								</circle>
+							{#each [0, 1, 2] as i (i)}
+								<path
+									class="wave"
+									d={sc.rings[2].d}
+									style:transform-origin="{sc.center.x}px {sc.center.y}px"
+									style:--i={i}
+									style:--wave="{WAVE}s"
+									style:--from={WAVE_FROM}
+									style:--to={WAVE_TO}
+								/>
 							{/each}
 						{/if}
 					</g>
@@ -463,7 +469,12 @@
 					{/each}
 					{#each towns as t (t.id)}
 						{#if t.tier <= (roomy ? 3 : 2)}
-							<span class="city named town side-{TOWN_SIDE[t.id] ?? 'r'}" style:transform={at(ov.pts[t.id])}>
+							<span
+								class="city named town side-{TOWN_SIDE[t.id] ?? 'r'}"
+								style:transform={at(ov.pts[t.id])}
+								style:--ping="{sc.ping[t.id] ?? 0}s"
+								style:--beat="{WAVE / 3}s"
+							>
 								<i></i><b>{t.name}</b>
 							</span>
 						{/if}
@@ -581,10 +592,15 @@
 		stroke-linecap: round;
 	}
 
-	.cargo {
-		fill: #fff;
-		stroke: none;
-		filter: drop-shadow(0 0 0.25rem #9cc0ff);
+	/* волна доставки: контур МКАД растёт от Кремля; толщина линии не растёт вместе с ним */
+	.wave {
+		fill: rgb(127 176 255 / 0.05);
+		stroke: #9cc0ff;
+		stroke-width: 1.25px;
+		vector-effect: non-scaling-stroke;
+		transform-box: view-box;
+		opacity: 0;
+		pointer-events: none;
 	}
 
 	/* подписи */
@@ -865,6 +881,22 @@
 		.paused .hub .pulse {
 			animation-play-state: paused;
 		}
+
+		/* равномерный рост: так время прихода волны к городу считается заранее */
+		.wave {
+			animation: wave var(--wave) linear infinite;
+			animation-delay: calc(var(--i) * var(--wave) / -3);
+		}
+
+		/* город вспыхивает, когда до него доходит волна */
+		.town i {
+			animation: ping var(--beat) var(--ease-out) var(--ping) infinite;
+		}
+
+		.paused .wave,
+		.paused .town i {
+			animation-play-state: paused;
+		}
 	}
 
 	@keyframes draw {
@@ -890,6 +922,35 @@
 		to {
 			opacity: 0;
 			transform: scale(2.4);
+		}
+	}
+
+	@keyframes wave {
+		0% {
+			scale: var(--from);
+			opacity: 0;
+		}
+		8% {
+			opacity: 0.85;
+		}
+		100% {
+			scale: var(--to);
+			opacity: 0;
+		}
+	}
+
+	@keyframes ping {
+		0% {
+			scale: 2.6;
+			opacity: 1;
+			background: #fff;
+			box-shadow: 0 0 0.5rem 0.125rem rgb(156 192 255 / 0.8);
+		}
+		45%,
+		100% {
+			scale: 1;
+			opacity: 0.6;
+			box-shadow: 0 0 0 0 rgb(156 192 255 / 0);
 		}
 	}
 
