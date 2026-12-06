@@ -9,7 +9,7 @@
 	  Глобус с рельефом России. Текстуры собраны из тех же высот и в тех же цветах, что макет
 	  из Blender (scripts/relief). «Межгород» и «Негабарит» поворачивают шар к своим городам
 	  и проводят дуги из Москвы, «Город» ныряет к Москве: рельеф гаснет, проступает схема
-	  с МКАД, ЦКАД и трассами. Шар можно покрутить мышью или пальцем.
+	  с МКАД, ЦКАД и трассами. Вращать шар нельзя: он только слегка покачивается сам.
 	  Без WebGL2 показываем плоскую карту HeroMap.
 	*/
 
@@ -30,7 +30,7 @@
 		negabarit: ['surgut', 'norilsk', 'mirny', 'yakutsk', 'magadan']
 	};
 	const SIDE: Record<string, Side> = {
-		spb: 't', kaliningrad: 'l', minsk: 'l', krasnodar: 'b', rostov: 'l', volgograd: 'b', kazan: 't', samara: 'r',
+		spb: 't', kaliningrad: 'l', minsk: 'l', krasnodar: 'b', rostov: 'l', volgograd: 'r', kazan: 't', samara: 'r',
 		ekb: 't', nsk: 'b', krsk: 't', irkutsk: 't', murmansk: 'r', arkhangelsk: 'r', astana: 'b', almaty: 'r',
 		khabarovsk: 'l', vladivostok: 'l', usinsk: 't', surgut: 'b', urengoy: 'l', norilsk: 'r', mirny: 'b',
 		yakutsk: 't', magadan: 'r', obninsk: 'l', kaluga: 'l', tula: 'b', yaroslavl: 'r', vladimir: 'r', nn: 'l'
@@ -56,13 +56,13 @@
 
 	/** Крайние точки России: камера подбирает приближение так, чтобы страна и дуги заняли всю площадку. */
 	const EXTENT = [
-		[20, 55], [33, 69.5], [58, 76], [104, 77.5], [140, 72], [177, 66], [160, 53], [131.5, 43], [38, 44], [47, 42]
+		[20, 55], [33, 69.5], [58, 76], [104, 77.5], [140, 72], [177, 66], [189, 66], [160, 53], [131.5, 43], [38, 44], [47, 42]
 	].map(([lo, la]) => dir(lo, la));
 
 	// куда смотрит шар в каждом режиме; «Город» приближается к области между Калугой и Ярославлем
 	const AIM = {
-		mezhgorod: { lon: 82, lat: 57 },
-		negabarit: { lon: 104, lat: 62 },
+		mezhgorod: { lon: 92, lat: 57 },
+		negabarit: { lon: 114, lat: 62 },
 		gorod: { lon: 38.3, lat: 55.85 }
 	};
 
@@ -101,8 +101,6 @@
 	// --- состояние камеры -----------------------------------------------------------------------
 	let cur = { lon: AIM.mezhgorod.lon, lat: AIM.mezhgorod.lat, k: 1, dim: 0, ox: 0, oy: 0 };
 	let tw: { from: typeof cur; to: typeof cur; t0: number; dur: number } | null = null;
-	let user = { lon: 0, lat: 0, vlon: 0, vlat: 0 };
-	let dragging = $state(false);
 	let reduce = false;
 	let visible = true;
 	let raf = 0;
@@ -127,10 +125,11 @@
 			if (z < 0 && x * x + y * y < 1) continue;
 			x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
 		}
-		const R = Math.min((area.w * (wide ? 0.84 : 0.84)) / (x1 - x0), (area.h * 0.8) / (y1 - y0));
+		// по высоте приближаем смело, по ширине оставляем запас: справа Чукотка и подпись Магадана
+		const R = Math.min((area.w * (wide ? 0.93 : 0.88)) / (x1 - x0), (area.h * 0.94) / (y1 - y0));
 		if (!(R > 0) || !Number.isFinite(R)) return { k: 1, ox: 0, oy: 0 };
-		// на широком экране слева заголовок: кадр чуть сдвинут вправо
-		const shift = wide ? area.w * 0.05 : 0;
+		// на широком экране слева заголовок: кадр сдвинут вправо, но не дальше правого края площадки
+		const shift = wide ? Math.min(area.w * 0.08, Math.max(0, (area.w - (x1 - x0) * R) / 2 - area.w * 0.05)) : 0;
 		return { k: R / Math.max(r0, 1), ox: (-(x0 + x1) / 2) * R + shift, oy: ((y0 + y1) / 2) * R };
 	}
 
@@ -144,15 +143,14 @@
 		if (!raf && gl && ready) raf = requestAnimationFrame(frame);
 	}
 
-	// смена режима: плавный поворот и наезд, пользовательский поворот сбрасывается
+	// смена режима: плавный поворот и наезд
 	$effect(() => {
 		void mode;
 		void box.w;
 		void box.h;
 		if (!r0) return;
 		const to = goal();
-		const from = { ...cur, lon: cur.lon + user.lon, lat: cur.lat + user.lat, k: cur.k > 0 ? cur.k : 1 };
-		user = { lon: 0, lat: 0, vlon: 0, vlat: 0 };
+		const from = { ...cur, k: cur.k > 0 ? cur.k : 1 };
 		if (reduce || !ready) {
 			cur = to;
 			tw = null;
@@ -191,27 +189,14 @@
 			moving = true;
 		}
 
-		// инерция после того, как шар отпустили
-		if (!dragging && (Math.abs(user.vlon) > 0.002 || Math.abs(user.vlat) > 0.002)) {
-			user.lon += user.vlon * dt;
-			user.lat += user.vlat * dt;
-			const f = Math.pow(0.94, dt / 16);
-			user.vlon *= f;
-			user.vlat *= f;
-			moving = true;
-		}
-		// Россия не уходит с глаз: шар крутится в пределах ±70° по долготе и ±25° по широте
-		user.lon = Math.max(-70, Math.min(70, user.lon));
-		user.lat = Math.max(-25, Math.min(Math.min(25, 80 - cur.lat), user.lat));
-
 		// лёгкое покачивание, пока на шар смотрят
-		const drifting = !reduce && !paused && !dragging && mode !== 'gorod' && !tw;
+		const drifting = !reduce && !paused && mode !== 'gorod' && !tw;
 		if (drifting) driftT += dt;
 		const drift = reduce ? 0 : Math.sin((driftT / 26000) * Math.PI * 2) * 2.5;
 
 		const v: View = {
-			lon: cur.lon + user.lon + drift,
-			lat: cur.lat + user.lat,
+			lon: cur.lon + drift,
+			lat: cur.lat,
 			r: r0 * cur.k,
 			cx: box.w / 2 + cur.ox,
 			cy: box.h / 2 + cur.oy
@@ -220,7 +205,7 @@
 		gl.draw(v, b, cur.dim, dpr);
 		overlay(v, b);
 
-		if ((moving || drifting || dragging) && visible) raf = requestAnimationFrame(frame);
+		if ((moving || drifting) && visible) raf = requestAnimationFrame(frame);
 		else last = 0;
 	}
 
@@ -243,42 +228,6 @@
 			ckad: pt(ckad),
 			globe: { cx: v.cx, cy: v.cy, r: v.r }
 		};
-	}
-
-	// --- поворот мышью и пальцем ------------------------------------------------------------
-	let px = 0;
-	let py = 0;
-	let pt0 = 0;
-	function down(e: PointerEvent) {
-		if (mode === 'gorod' || e.button > 0) return;
-		e.preventDefault();
-		dragging = true;
-		px = e.clientX;
-		py = e.clientY;
-		pt0 = performance.now();
-		user.vlon = user.vlat = 0;
-		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-		start();
-	}
-	function move(e: PointerEvent) {
-		if (!dragging) return;
-		const now = performance.now();
-		const k = 180 / Math.PI / (r0 * cur.k);
-		const dlon = -(e.clientX - px) * k;
-		const dlat = (e.clientY - py) * k;
-		user.lon += dlon;
-		user.lat += dlat;
-		const dt = Math.max(16, now - pt0);
-		const cap = (x: number) => Math.max(-0.08, Math.min(0.08, x));
-		user.vlon = cap(dlon / dt);
-		user.vlat = cap(dlat / dt);
-		px = e.clientX;
-		py = e.clientY;
-		pt0 = now;
-	}
-	function up() {
-		dragging = false;
-		start();
 	}
 
 	function measure(node: HTMLElement) {
@@ -345,23 +294,6 @@
 		<canvas bind:this={canvas}></canvas>
 
 		{#if ov && ready}
-			{#if mode !== 'gorod'}
-				<!-- круг под шаром ловит перетаскивание; всё остальное поле пропускает клики к тексту -->
-				<div
-					class="grab"
-					class:dragging
-					style:left="{ov.globe.cx - ov.globe.r}px"
-					style:top="{ov.globe.cy - ov.globe.r}px"
-					style:width="{ov.globe.r * 2}px"
-					style:height="{ov.globe.r * 2}px"
-					onpointerdown={down}
-					onpointermove={move}
-					onpointerup={up}
-					onpointercancel={up}
-					role="presentation"
-				></div>
-			{/if}
-
 			<svg aria-hidden="true">
 				{#key arcMode}
 					<g class="arcs">
@@ -393,10 +325,6 @@
 								role="presentation"
 								onpointerenter={() => (hot = c.id)}
 								onpointerleave={() => (hot = null)}
-								onpointerdown={down}
-								onpointermove={move}
-								onpointerup={up}
-								onpointercancel={up}
 							>
 								<i></i><b>{c.name}</b>
 							</span>
@@ -452,19 +380,6 @@
 
 	.ready canvas {
 		opacity: 1;
-	}
-
-	.grab {
-		position: absolute;
-		border-radius: 50%;
-		pointer-events: auto;
-		cursor: grab;
-		/* вертикальный жест на телефоне прокручивает страницу, горизонтальный крутит шар */
-		touch-action: pan-y;
-	}
-
-	.grab.dragging {
-		cursor: grabbing;
 	}
 
 	svg {
@@ -601,8 +516,6 @@
 
 	.city.lit {
 		pointer-events: auto;
-		cursor: grab;
-		touch-action: pan-y;
 	}
 
 	.city.lit:hover b {
