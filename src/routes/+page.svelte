@@ -129,7 +129,7 @@
 			<div class="steps"><RouteSteps items={data.steps} /></div>
 		</div>
 		<div>
-			<h2 class="display h-block perks-title">Что получает клиент</h2>
+			<h2 class="display h-block perks-title">Что вы получаете</h2>
 			<ul class="perks">
 				{#each data.perks as perk (perk.title)}
 					<li>
