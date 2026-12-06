@@ -9,7 +9,7 @@
 1. Тайлы высот (см. ниже) в `$WORK/terrain`.
 2. `node scripts/relief/globe-geo.mjs . "$WORK/globe-geo.json"`: контуры стран в долготе и широте.
 3. `python scripts/relief/globe-texture.py "$WORK" .`: текстуры `static/map/globe-base.webp` (весь мир, 2048×1024) и `static/map/globe-ru.webp` (Россия крупно, долгота 17–197, широта 39–83). Если менять охват, поменять и `RU_RECT` в `globe.ts`.
-4. `python scripts/relief/globe-data.py .`: `src/lib/map/globe.json` с городами, дугами, МКАД, ЦКАД и трассами.
+4. `python scripts/relief/globe-data.py .`: `src/lib/map/globe.json` с городами и дугами, а для режима «Город» со схемой Москвы: Садовое, ТТК и МКАД настоящей формы (по развязкам, точность около километра), ЦКАД и радиальные трассы.
 
 Города и трассы задаются в `places.py`, общем для глобуса и плоской карты.
 

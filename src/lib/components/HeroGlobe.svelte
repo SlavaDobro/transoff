@@ -2,14 +2,15 @@
 	import { onMount } from 'svelte';
 	import data from '#lib/map/globe.json';
 	import HeroMap from './HeroMap.svelte';
-	import { arc, basis, createGlobe, dir, dot, path, project, type Globe, type Vec3, type View } from '#lib/map/globe.ts';
+	import { arc, basis, createGlobe, dir, dot, path, project, type Basis, type Globe, type Vec3, type View } from '#lib/map/globe.ts';
 	import type { DivisionId } from '#lib/content/types.ts';
 
 	/*
 	  Глобус с рельефом России. Текстуры собраны из тех же высот и в тех же цветах, что макет
 	  из Blender (scripts/relief). «Межгород» и «Негабарит» поворачивают шар к своим городам
 	  и проводят дуги из Москвы, «Город» ныряет к Москве: рельеф гаснет, проступает схема
-	  с МКАД, ЦКАД и трассами. Вращать шар нельзя: он только слегка покачивается сам.
+	  «кольца и лучи»: Садовое, ТТК, МКАД настоящей формы, трассы с огоньками доставки,
+	  а у края кадра ярлычки направлений к Обнинску, Калуге, Туле, Владимиру и Ярославлю. Вращать шар нельзя: он только слегка покачивается сам.
 	  Без WebGL2 показываем плоскую карту HeroMap.
 	*/
 
@@ -38,21 +39,35 @@
 	const SIDE_NARROW: Record<string, Side> = {
 		spb: 't', ekb: 'b', vladivostok: 'l', obninsk: 'l', kaluga: 'b', yaroslavl: 't', vladimir: 'b', tula: 'b', nn: 'l'
 	};
-	const NAMED_ROADS = ['М-2', 'М-3', 'М-7', 'М-8'];
+	/** Трассы к городам с сайта: где они уходят за край схемы, стоит ярлычок направления. */
+	const DIRS: Record<string, string[]> = { 'М-3': ['obninsk', 'kaluga'], 'М-2': ['tula'], 'М-7': ['vladimir', 'nn'], 'М-8': ['yaroslavl'] };
+	/** По этим трассам из центра идут огоньки доставки: номер трассы, длительность пробега, сдвиг старта. */
+	const CARGO: [string, number, number][] = [
+		['М-3', 9, 0], ['М-2', 11, 4], ['М-7', 10, 2], ['М-8', 12, 7], ['М-10', 10, 5], ['М-4', 12, 1], ['М-5', 11, 8], ['М-1', 13, 3]
+	];
 
 	const city = Object.fromEntries(data.cities.map((c) => [c.id, { ...c, w: dir(c.ll[0], c.ll[1]) }]));
 	const moscow = city.moscow;
+	/** Подмосковье в «Городе»: подписи помельче, без свечения. */
+	const towns = data.towns.map((t) => ({ ...t, w: dir(t.ll[0], t.ll[1]) }));
+	const TOWN_SIDE: Record<string, Side> = {
+		zelenograd: 'l', khimki: 'l', mytishchi: 't', balashikha: 'r', lyubertsy: 'r', podolsk: 'r', odintsovo: 'l', domodedovo: 'r'
+	};
 	const sites = data.cities.filter((c) => c.kind === 'site' && c.id !== 'moscow').map((c) => city[c.id]);
 	const arcs = Object.fromEntries(
 		Object.entries(data.arcs).map(([m, ids]) => [m, ids.map((id) => ({ to: id, pts: arc(moscow.w, city[id].w) }))])
 	);
 	const toW = (ll: number[][]) => ll.map(([lo, la]) => dir(lo, la));
-	const rings = data.rings.map((r) => ({ name: r.name, pts: toW(r.ll) }));
-	const roads = data.highways.map((h) => {
-		const pts = toW(h.ll);
-		return { name: h.name, pts, label: pts[Math.floor(pts.length * 0.42)], named: NAMED_ROADS.includes(h.name) };
+	// кольца подписаны в северной точке: подписи встают столбиком над центром, как деления
+	const rings = data.rings.map((r) => {
+		const pts = toW(r.ll);
+		const top = r.ll.reduce((a, p, i) => (p[1] > r.ll[a][1] ? i : a), 0);
+		return { name: r.name, pts, tag: r.name === 'ЦКАД' ? pts[Math.round(pts.length / 8)] : pts[top] };
 	});
-	const ckad = rings[1].pts[Math.round(rings[1].pts.length / 8)];
+	const roads = data.highways.map((h) => ({ name: h.name, pts: toW(h.ll), to: DIRS[h.name] ?? null }));
+	const cargo = CARGO.map(([name, dur, at]) => ({ road: roads.findIndex((r) => r.name === name), dur, at })).filter(
+		(c) => c.road >= 0
+	);
 
 	/** Крайние точки России: камера подбирает приближение так, чтобы страна и дуги заняли всю площадку. */
 	const EXTENT = [
@@ -63,7 +78,7 @@
 	const AIM = {
 		mezhgorod: { lon: 92, lat: 57 },
 		negabarit: { lon: 114, lat: 62 },
-		gorod: { lon: 38.3, lat: 55.85 }
+		gorod: { lon: 37.62, lat: 55.75 }
 	};
 
 	let box = $state({ w: 0, h: 0 });
@@ -75,20 +90,24 @@
 	const r0 = $derived(Math.min(area.h, area.w) * 0.47);
 	const roomy = $derived(area.w >= 800);
 	/** Радиус шара для «Города»: схема занимает около двух третей площадки. */
-	const rCity = $derived(Math.min((area.w * 0.62) / 0.041, (area.h * 0.62) / 0.06));
+	const rCity = $derived(roomy ? Math.min(area.w / 0.023, area.h / 0.0145) : Math.min(area.w / 0.017, area.h / 0.0125));
 
 	const arcMode = $derived(mode === 'gorod' ? null : mode);
 	const labelSet = $derived(arcMode ? (roomy ? LABELS : LABELS_NARROW)[arcMode] : []);
 	const side = (id: string) => (!roomy && SIDE_NARROW[id]) || SIDE[id] || 'r';
 
 	type Pt = { x: number; y: number; a: number };
+	type Exit = { road: string; names: string; x: number; y: number; edge: 'l' | 'r' | 't' | 'b'; angle: number };
+	type Scheme = {
+		rings: { name: string; d: string; tag: Pt }[];
+		roads: string[];
+		exits: Exit[];
+		inside: Record<string, boolean>;
+	};
 	let ov = $state<{
 		pts: Record<string, Pt>;
 		arcs: { to: string; d: string }[];
-		rings: string[];
-		roads: string[];
-		hw: Record<string, Pt>;
-		ckad: Pt | null;
+		scheme: Scheme | null;
 		globe: { cx: number; cy: number; r: number };
 	} | null>(null);
 
@@ -97,11 +116,19 @@
 	let ready = $state(false);
 	let canvas = $state<HTMLCanvasElement>();
 	let host = $state<HTMLElement>();
+	let svg = $state<SVGSVGElement>();
+
+	// кнопка «Пауза» останавливает и огоньки доставки
+	$effect(() => {
+		if (!svg) return;
+		if (paused) svg.pauseAnimations();
+		else svg.unpauseAnimations();
+	});
 
 	// --- состояние камеры -----------------------------------------------------------------------
 	let cur = { lon: AIM.mezhgorod.lon, lat: AIM.mezhgorod.lat, k: 1, dim: 0, ox: 0, oy: 0 };
 	let tw: { from: typeof cur; to: typeof cur; t0: number; dur: number } | null = null;
-	let reduce = false;
+	let reduce = $state(false);
 	let visible = true;
 	let raf = 0;
 	let driftT = 0;
@@ -135,7 +162,8 @@
 
 	function goal() {
 		const a = AIM[mode];
-		if (mode === 'gorod') return { lon: a.lon, lat: a.lat, k: rCity / Math.max(r0, 1), dim: 1, ox: 0, oy: 0 };
+		if (mode === 'gorod')
+			return { lon: a.lon, lat: a.lat, k: rCity / Math.max(r0, 1), dim: 1, ox: wide ? area.w * 0.08 : 0, oy: 0 };
 		return { lon: a.lon, lat: a.lat, dim: 0, ...fit(a.lon, a.lat, mode) };
 	}
 
@@ -216,17 +244,60 @@
 		};
 		const pts: Record<string, Pt> = {};
 		for (const id in city) pts[id] = pt(city[id].w);
-		const hw: Record<string, Pt> = {};
-		for (const r of roads) if (r.named) hw[r.name] = pt(r.label);
-		const near = cur.k > 4;
+		for (const t of towns) pts[t.id] = pt(t.w);
 		ov = {
 			pts,
 			arcs: arcMode ? arcs[arcMode].map((a) => ({ to: a.to, d: path(a.pts, b, v) })) : [],
-			rings: near ? rings.map((r) => path(r.pts, b, v, true)) : [],
-			roads: near ? roads.map((r) => path(r.pts, b, v)) : [],
-			hw,
-			ckad: pt(ckad),
+			scheme: cur.k > 4 ? scheme(pts, pt, b, v) : null,
 			globe: { cx: v.cx, cy: v.cy, r: v.r }
+		};
+	}
+
+	/** Видимая часть схемы в координатах холста; на широком экране слева заголовок. */
+	function viewRect() {
+		const x0 = (box.w - area.w) / 2;
+		const y0 = (box.h - area.h) / 2;
+		const m = 14;
+		// справа площадка заходит за край экрана: ярлычки держим чуть левее
+		return { x0: x0 + (wide ? area.w * 0.3 : 0) + m, y0: y0 + m, x1: x0 + area.w * (wide ? 0.96 : 1) - m, y1: y0 + area.h - m };
+	}
+
+	function scheme(pts: Record<string, Pt>, pt: (w: Vec3) => Pt, b: Basis, v: View): Scheme {
+		const f = viewRect();
+		const inside: Record<string, boolean> = {};
+		for (const id in pts) {
+			const p = pts[id];
+			inside[id] = p.x > f.x0 && p.x < f.x1 && p.y > f.y0 && p.y < f.y1;
+		}
+		const exits: Exit[] = [];
+		for (const r of roads) {
+			if (!r.to) continue;
+			const far = r.to.filter((id) => !inside[id]);
+			if (!far.length) continue;
+			// последняя точка трассы внутри кадра и край, через который она уходит
+			let prev: Pt | null = null;
+			for (const w of r.pts) {
+				const p = pt(w);
+				if (prev && !(p.x > f.x0 && p.x < f.x1 && p.y > f.y0 && p.y < f.y1)) {
+					const edge = p.x <= f.x0 ? 'l' : p.x >= f.x1 ? 'r' : p.y <= f.y0 ? 't' : 'b';
+					const angle = (Math.atan2(p.y - prev.y, p.x - prev.x) * 180) / Math.PI;
+					// на узком экране ярлычок короче: только ближайший город направления
+					const names = (roomy ? far : far.slice(0, 1)).map((id) => city[id].name).join(', ');
+					// ярлычок целиком в кадре: ширину оцениваем по числу букв
+					const half = (names.length * 6.6 + 52) / 2;
+					const x = edge === 't' || edge === 'b' ? Math.min(Math.max(prev.x, f.x0 + half), f.x1 - half) : prev.x;
+					const y = edge === 'l' || edge === 'r' ? Math.min(Math.max(prev.y, f.y0 + 12), f.y1 - 12) : prev.y;
+					exits.push({ road: r.name, names, x, y, edge, angle });
+					break;
+				}
+				prev = p;
+			}
+		}
+		return {
+			rings: rings.map((r) => ({ name: r.name, d: path(r.pts, b, v, true), tag: pt(r.tag) })),
+			roads: roads.map((r) => path(r.pts, b, v)),
+			exits,
+			inside
 		};
 	}
 
@@ -294,7 +365,7 @@
 		<canvas bind:this={canvas}></canvas>
 
 		{#if ov && ready}
-			<svg aria-hidden="true">
+			<svg aria-hidden="true" bind:this={svg}>
 				{#key arcMode}
 					<g class="arcs">
 						{#each ov.arcs as a, i (a.to)}
@@ -303,10 +374,39 @@
 						{/each}
 					</g>
 				{/key}
-				<g class="scheme">
-					{#each ov.roads as d, i (i)}<path class="road" {d} />{/each}
-					{#each ov.rings as d, i (i)}<path class="ring" {d} />{/each}
-				</g>
+				{#if ov.scheme}
+					{@const sc = ov.scheme}
+					<defs>
+						<radialGradient id="hg-city">
+							<stop offset="0" stop-color="#7fb0ff" stop-opacity="0.26" />
+							<stop offset="1" stop-color="#7fb0ff" stop-opacity="0.07" />
+						</radialGradient>
+					</defs>
+					<g class="scheme">
+						<path class="city-fill" d={sc.rings[2].d} />
+						{#each sc.roads as d, i (i)}
+							<path class="road" class:dir={!!roads[i].to} id="hg-road-{i}" {d} />
+						{/each}
+						{#each sc.rings as r (r.name)}<path class="ring" data-ring={r.name} d={r.d} />{/each}
+						{#if !reduce}
+							{#each cargo as c (c.road)}
+								<circle class="cargo" r="2.25">
+									<animateMotion dur="{c.dur}s" begin="-{c.at}s" repeatCount="indefinite">
+										<mpath href="#hg-road-{c.road}" />
+									</animateMotion>
+									<animate
+										attributeName="opacity"
+										values="0;1;1;0"
+										keyTimes="0;0.08;0.75;1"
+										dur="{c.dur}s"
+										begin="-{c.at}s"
+										repeatCount="indefinite"
+									/>
+								</circle>
+							{/each}
+						{/if}
+					</g>
+				{/if}
 			</svg>
 
 			<div class="labels">
@@ -330,15 +430,36 @@
 							</span>
 						{/if}
 					{/each}
-				{:else}
-					{#each roads.filter((r) => r.named) as r (r.name)}
-						<span class="hw" style:transform={at(ov.hw[r.name])}><b>{r.name}</b></span>
+				{:else if ov.scheme}
+					{@const sc = ov.scheme}
+					{#each sc.rings as r (r.name)}
+						<!-- Садовое и ТТК в масштабе схемы малы: подписаны только МКАД и ЦКАД -->
+						{#if r.name === 'МКАД' || (roomy && r.name === 'ЦКАД')}
+							<span class="ringname" data-ring={r.name} style:transform={at(r.tag)}><b>{r.name}</b></span>
+						{/if}
 					{/each}
-					{#if roomy && ov.ckad}<span class="ringname" style:transform={at(ov.ckad)}><b>ЦКАД</b></span>{/if}
 					{#each sites as c (c.id)}
-						<span class="city lit named site side-{side(c.id)}" style:transform={at(ov.pts[c.id])}>
-							<i></i><b>{c.name}</b>
+						{#if sc.inside[c.id]}
+							<span class="city lit named site side-{side(c.id)}" style:transform={at(ov.pts[c.id])}>
+								<i></i><b>{c.name}</b>
+							</span>
+						{/if}
+					{/each}
+					{#each sc.exits as e (e.road)}
+						<span class="exit edge-{e.edge}" style:transform="translate({e.x}px, {e.y}px)">
+							<span class="chip">
+								<svg class="arrow" viewBox="0 0 10 10" style:rotate="{e.angle}deg"><path d="M2 2 8 5 2 8Z" /></svg>
+								<b>{e.road}</b>
+								{e.names}
+							</span>
 						</span>
+					{/each}
+					{#each towns as t (t.id)}
+						{#if t.tier <= (roomy ? 3 : 2)}
+							<span class="city named town side-{TOWN_SIDE[t.id] ?? 'r'}" style:transform={at(ov.pts[t.id])}>
+								<i></i><b>{t.name}</b>
+							</span>
+						{/if}
 					{/each}
 				{/if}
 
@@ -421,15 +542,42 @@
 		transition-delay: 700ms;
 	}
 
+	/* схема Москвы: город внутри МКАД чуть светлее фона, кольца белые */
+	.city-fill {
+		fill: url(#hg-city);
+		stroke: none;
+	}
+
 	.road {
-		stroke: rgb(156 192 255 / 0.55);
-		stroke-width: 1.2px;
+		stroke: rgb(156 192 255 / 0.28);
+		stroke-width: 1px;
+	}
+
+	.road.dir {
+		stroke: rgb(156 192 255 / 0.6);
+		stroke-width: 1.4px;
 	}
 
 	.ring {
-		stroke: #cfe0ff;
-		stroke-width: 1.2px;
-		fill: rgb(127 176 255 / 0.07);
+		stroke: rgb(219 231 255 / 0.75);
+		stroke-width: 1.1px;
+	}
+
+	.ring[data-ring='МКАД'] {
+		stroke: #e6eeff;
+		stroke-width: 1.8px;
+	}
+
+	.ring[data-ring='ЦКАД'] {
+		stroke: rgb(219 231 255 / 0.4);
+		stroke-dasharray: 2 6;
+		stroke-linecap: round;
+	}
+
+	.cargo {
+		fill: #fff;
+		stroke: none;
+		filter: drop-shadow(0 0 0.25rem #9cc0ff);
 	}
 
 	/* подписи */
@@ -533,9 +681,25 @@
 		font-weight: 500;
 	}
 
+	/* подмосковные города: под огнями, тише сайтовых */
+	.town b {
+		font-size: 0.75rem;
+		color: rgb(238 243 255 / 0.72);
+	}
+
+	.town i {
+		width: 0.25rem;
+		height: 0.25rem;
+		left: -0.125rem;
+		top: -0.125rem;
+		background: #cfe0ff;
+		opacity: 0.6;
+	}
+
 	.ringname b {
 		position: absolute;
-		left: 0.3rem;
+		left: 0;
+		translate: -50% 0;
 		bottom: 0.3rem;
 		font-size: 0.6875rem;
 		font-weight: 500;
@@ -602,9 +766,66 @@
 	}
 
 	.zoomed .labels .city,
-	.zoomed .labels .hw,
-	.zoomed .labels .ringname {
+	.zoomed .labels .ringname,
+	.zoomed .labels .exit {
 		animation: appear 300ms var(--ease-out) 900ms both;
+	}
+
+	/* ярлычок направления у края схемы: трасса уходит за кадр к городам с сайта */
+	.exit {
+		position: absolute;
+		left: 0;
+		top: 0;
+	}
+
+	.chip {
+		position: absolute;
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		padding: 0.3125rem 0.625rem 0.3125rem 0.5rem;
+		border: 1px solid rgb(207 224 255 / 0.28);
+		border-radius: 999px;
+		background: rgb(6 18 64 / 0.78);
+		font-size: 0.75rem;
+		line-height: 1;
+		white-space: nowrap;
+		color: #eef3ff;
+	}
+
+	.chip b {
+		padding: 0.125rem 0.3125rem;
+		border-radius: 999px;
+		font-size: 0.6875rem;
+		font-weight: 500;
+		color: var(--color-navy);
+		background: #cfe0ff;
+	}
+
+	.arrow {
+		width: 0.625rem;
+		height: 0.625rem;
+		fill: #9cc0ff;
+	}
+
+	.edge-r .chip {
+		right: 0;
+		translate: 0 -50%;
+	}
+
+	.edge-l .chip {
+		left: 0;
+		translate: 0 -50%;
+	}
+
+	.edge-t .chip {
+		top: 0;
+		translate: -50% 0;
+	}
+
+	.edge-b .chip {
+		bottom: 0;
+		translate: -50% 0;
 	}
 
 	@keyframes appear {
