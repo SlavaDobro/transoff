@@ -18,7 +18,7 @@
 			text: 'Габаритные грузы по России и СНГ. Отдельная машина от 1,5 до 20 тонн или место в сборном рейсе.',
 			href: '/mezhgorod',
 			link: 'Перевозки по трассе',
-			legend: 'Магистральные направления'
+			legend: 'Магистрали по России и СНГ из Москвы и Обнинска'
 		},
 		{
 			id: 'negabarit',
@@ -26,7 +26,7 @@
 			text: 'Техника и оборудование, которые не помещаются в обычный кузов. Подбираем трал, маршрут и разрешения.',
 			href: '/negabarit',
 			link: 'Негабаритные перевозки',
-			legend: 'Удалённые объекты: трасса, река, железная дорога'
+			legend: 'Удалённые объекты и месторождения'
 		},
 		{
 			id: 'gorod',
@@ -34,7 +34,7 @@
 			text: 'Доставка по Москве и области для бизнеса: машины до 1,5 и до 5 тонн, подача к окну погрузки.',
 			href: '/gorod',
 			link: 'Городские перевозки',
-			legend: 'Москва и область'
+			legend: 'Москва, область, Обнинск, Калуга, Тула'
 		}
 	];
 
@@ -48,10 +48,9 @@
 
 	let mode = $state<DivisionId>('mezhgorod');
 	const active = $derived(tabs.find((t) => t.id === mode) ?? tabs[0]);
-	/** Посетитель остановил машины на маршрутах. */
+	/** Посетитель остановил движение на карте. */
 	let paused = $state(false);
 
-	let area = $state<HTMLElement>();
 	let tabEls: HTMLButtonElement[] = $state([]);
 	let thumb = $state({ x: 0, w: 0 });
 
@@ -72,10 +71,6 @@
 <svelte:window onresize={placeThumb} />
 
 <section class="hero on-dark" data-mode={mode}>
-	{#if area}
-		<HeroMap {mode} {paused} {area} />
-	{/if}
-
 	<div class="wrap copy">
 		<h1 class="display h-hero">
 			{#each titleWords as word, i (word)}
@@ -96,7 +91,9 @@
 		</div>
 	</div>
 
-	<div class="map-area" bind:this={area} aria-hidden="true"></div>
+	<div class="map-area" aria-hidden="true">
+		<HeroMap {mode} {paused} />
+	</div>
 
 	<div class="wrap dock">
 		<div class="tabs" role="group" aria-label="Направления перевозок">
@@ -253,10 +250,10 @@
 	/* карта вписывается в этот прямоугольник; сам холст — на весь экран */
 	.map-area {
 		position: absolute;
-		top: 6rem;
-		bottom: 7rem;
-		left: 37%;
-		right: -1%;
+		top: 5rem;
+		bottom: clamp(11rem, 30vh, 16rem);
+		left: 31%;
+		right: -2%;
 		pointer-events: none;
 	}
 
@@ -440,8 +437,8 @@
 		.map-area {
 			position: relative;
 			inset: auto;
-			height: min(64vw, 22rem);
-			margin: 1rem 0.5rem 0;
+			aspect-ratio: 2;
+			margin: 0.75rem 0 0;
 		}
 
 		.dock {

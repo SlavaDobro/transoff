@@ -1,455 +1,590 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import map from '#lib/map/russia.json';
-	import { cityById, mezhgorodRoutes, negabaritRoutes, labels, labelSide, routePath } from '#lib/map/routes.ts';
+	import relief from '#lib/map/relief.json';
 	import type { DivisionId } from '#lib/content/types.ts';
 
 	/*
-	  Карта России из светящихся точек.
-	  Точки внутри контура страны рисуются один раз в отдельный холст, маршруты подсвечивают
-	  точки рядом с собой, по маршрутам едут «кометы» — машины. В режиме «Город» камера
-	  приближается к Москве: кольца и вылетные трассы тоже собраны из точек.
+	  Рельефная карта России: макет отрендерен в Blender (scripts/relief), поверх него —
+	  подписи городов и маршруты, посчитанные той же камерой, поэтому они стоят точно на рельефе.
+	  «Межгород» и «Негабарит» рисуют дуги из Москвы, «Город» приближает камеру к Москве
+	  и показывает схему: МКАД, ЦКАД, трассы, Обнинск, Калугу, Тулу.
 	*/
 
-	type Props = {
-		mode: DivisionId;
-		paused?: boolean;
-		/** Элемент, в который вписывается карта. Холст при этом занимает весь первый экран. */
-		area?: HTMLElement;
+	type Props = { mode: DivisionId; paused?: boolean };
+	let { mode, paused = false }: Props = $props();
+
+	const [VW, VH] = relief.size;
+	type City = (typeof relief.cities)[number];
+
+	/** Какие города подписаны в каждом режиме. Остальные остаются тусклыми огоньками. */
+	const LABELS: Record<'mezhgorod' | 'negabarit', string[]> = {
+		mezhgorod: [
+			'moscow', 'spb', 'murmansk', 'arkhangelsk', 'kaliningrad', 'minsk', 'krasnodar', 'rostov', 'volgograd',
+			'kazan', 'samara', 'ekb', 'nsk', 'krsk', 'irkutsk', 'khabarovsk', 'vladivostok', 'astana', 'almaty'
+		],
+		negabarit: ['moscow', 'usinsk', 'surgut', 'urengoy', 'norilsk', 'mirny', 'yakutsk', 'magadan', 'tyumen']
 	};
-	let { mode, paused = false, area }: Props = $props();
+	/** На телефоне карта узкая: подписываем меньше городов, чтобы названия не слипались. */
+	const LABELS_NARROW: Record<'mezhgorod' | 'negabarit', string[]> = {
+		mezhgorod: ['moscow', 'spb', 'ekb', 'nsk', 'irkutsk', 'vladivostok'],
+		negabarit: ['moscow', 'surgut', 'norilsk', 'mirny', 'yakutsk']
+	};
+	const SIDE_NARROW: Record<string, 'l' | 'r' | 't' | 'b'> = {
+		spb: 't', ekb: 'b', obninsk: 't', kaluga: 'b', yaroslavl: 't', vladimir: 'b', tula: 'b', nn: 'l', vladivostok: 'l'
+	};
+	/** Сторона подписи, чтобы соседние названия не налезали друг на друга. */
+	const SIDE: Record<string, 'l' | 'r' | 't' | 'b'> = {
+		moscow: 'b', spb: 'l', kaliningrad: 'l', minsk: 'l', krasnodar: 'b', rostov: 't', volgograd: 'b',
+		kazan: 't', samara: 'r', ekb: 't', nsk: 'b', krsk: 't', irkutsk: 'b', murmansk: 'r', arkhangelsk: 't',
+		astana: 'b', almaty: 'r', khabarovsk: 'l', vladivostok: 'l', usinsk: 't', surgut: 'b', urengoy: 'r',
+		norilsk: 'r', mirny: 'b', yakutsk: 't', magadan: 't', tyumen: 'b',
+		obninsk: 'l', kaluga: 'l', tula: 'b', yaroslavl: 'r', vladimir: 'r', nn: 'r'
+	};
 
-	let canvas = $state<HTMLCanvasElement>();
+	const moscow = relief.cities.find((c) => c.id === 'moscow')!;
+	const sites = relief.cities.filter((c) => c.kind === 'site' && c.id !== 'moscow');
 
-	const W0 = map.width;
-	const H0 = map.height;
-	const C0 = { x: W0 / 2, y: H0 / 2 };
-	const city = map.city;
-	const routes = { mezhgorod: mezhgorodRoutes, negabarit: negabaritRoutes } as const;
-	type RouteMode = keyof typeof routes;
+	const points = (d: string) =>
+		d
+			.replace(/Z$/, '')
+			.slice(1)
+			.split(' L')
+			.map((p) => p.split(',').map(Number));
 
-	// эти значения живут вне реактивности: их читает цикл отрисовки
-	let current: DivisionId = 'mezhgorod';
-	let stopped = false;
-	let onMode: ((m: DivisionId) => void) | undefined;
-	let kick: (() => void) | undefined;
-
-	$effect(() => {
-		const next = mode;
-		onMode?.(next);
+	/** Подписаны только трассы к городам с сайта: остальные лучи остаются без номеров, чтобы не рябило. */
+	const NAMED_ROADS = ['М-2', 'М-3', 'М-7', 'М-8'];
+	// подпись трассы ставим на сорок процентов её длины: в конце она легла бы на город
+	const highways = relief.scheme.highways.map((h) => {
+		const pts = points(h.d);
+		const [x, y] = pts[Math.floor(pts.length * 0.42)];
+		return { ...h, lx: x, ly: y, named: NAMED_ROADS.includes(h.name) };
 	});
 
-	$effect(() => {
-		stopped = paused;
-		kick?.();
+	// подпись ЦКАД — на северо-востоке кольца
+	const ckad = (() => {
+		const r = relief.scheme.rings.find((r) => r.name === 'ЦКАД')!;
+		const pts = points(r.d);
+		const [x, y] = pts[Math.round(pts.length / 8)];
+		return { x, y };
+	})();
+
+	// рамка схемы Москвы: соседние города и ЦКАД
+	const focus = (() => {
+		const pts = [...sites.filter((c) => c.id !== 'nn'), moscow].map((c) => [c.x, c.y]);
+		const xs = pts.map((p) => p[0]);
+		const ys = pts.map((p) => p[1]);
+		const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+		return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+	})();
+
+	let stageW = $state(0);
+	let stageH = $state(0);
+	let wide = $state(true);
+	/** Пикселей экрана на единицу картинки. */
+	const u = $derived(stageW ? stageW / VW : 1);
+	/** Полный набор подписей помещается, только когда сама карта достаточно широкая (а не окно). */
+	const roomy = $derived(stageW >= 880);
+
+	const cam = $derived.by(() => {
+		if (mode !== 'gorod' || !stageW) return { k: 1, tx: 0, ty: 0 };
+		const k = Math.min((stageW * (wide ? 0.62 : 0.74)) / (focus.w * u), (stageH * 0.62) / (focus.h * u));
+		return { k, tx: stageW / 2 - focus.cx * u * k, ty: stageH / 2 - focus.cy * u * k };
 	});
 
-	onMount(() => {
-		if (!canvas || !area) return;
-		const cv = canvas;
-		const box = area;
-		const ctx = cv.getContext('2d')!;
-		const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-		const land = new Path2D(map.outline);
-		const mk = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+	const arcMode = $derived(mode === 'gorod' ? null : mode);
+	const labelSet = $derived(arcMode ? (roomy ? LABELS : LABELS_NARROW)[arcMode] : []);
+	const side = (id: string) => (!roomy && SIDE_NARROW[id]) || SIDE[id] || 'r';
+	const arcTo = $derived(new Set(arcMode ? relief.arcs[arcMode].map((a) => a.to) : []));
 
-		let W = 0;
-		let H = 0;
-		let dpr = 1;
-		let s = 1;
-		let rc = { x: 0, y: 0 };
-		let wide = true;
-		let dots: HTMLCanvasElement;
-		let allBright: HTMLCanvasElement;
-		const bright: Partial<Record<RouteMode, HTMLCanvasElement>> = {};
-		const brightAlpha: Record<RouteMode, number> = { mezhgorod: 1, negabarit: 0 };
-		const cam = { x: C0.x, y: C0.y, z: 1 };
-		let camAnim: { from: typeof cam; to: typeof cam; t0: number; d: number } | null = null;
-		const toScreen = (x: number, y: number): [number, number] => [rc.x + (x - C0.x) * s, rc.y + (y - C0.y) * s];
+	function shown(c: City) {
+		if (!labelSet.includes(c.id)) return false;
+		return roomy ? c.tier <= 2 : true;
+	}
 
-		function layout() {
-			const r = cv.getBoundingClientRect();
-			const b = box.getBoundingClientRect();
-			if (!r.width || !b.width) return false;
-			W = r.width;
-			H = r.height;
-			wide = W >= 1024;
-			dpr = Math.min(devicePixelRatio || 1, wide ? 2 : 1.75);
-			cv.width = Math.round(W * dpr);
-			cv.height = Math.round(H * dpr);
-			s = Math.min(b.width / W0, b.height / H0);
-			rc = { x: b.left - r.left + b.width / 2, y: b.top - r.top + b.height / 2 };
-			buildDots();
-			if (current === 'gorod') cam.z = cityZoom();
-			return true;
-		}
+	/** Город, над которым сейчас указатель: его дуга подсвечивается. */
+	let hot = $state<string | null>(null);
 
-		function buildDots() {
-			const w = cv.width;
-			const h = cv.height;
-			dots = mk(w, h);
-			allBright = mk(w, h);
-			const d = dots.getContext('2d')!;
-			const b = allBright.getContext('2d')!;
-			const probe = mk(1, 1).getContext('2d')!;
-			const gap = wide ? 7 : 5.5;
-			const r = (wide ? 1.35 : 1.1) * dpr;
-			const [x0, y0] = toScreen(0, 0);
-			const [x1, y1] = toScreen(W0, H0);
-			d.fillStyle = 'rgba(120,160,255,.78)';
-			b.fillStyle = '#e6eeff';
-			for (let y = y0 + gap / 2; y < y1; y += gap) {
-				for (let x = x0 + gap / 2; x < x1; x += gap) {
-					if (!probe.isPointInPath(land, (x - rc.x) / s + C0.x, (y - rc.y) / s + C0.y)) continue;
-					d.beginPath();
-					d.arc(x * dpr, y * dpr, r, 0, 6.2832);
-					d.fill();
-					b.beginPath();
-					b.arc(x * dpr, y * dpr, r * 1.35, 0, 6.2832);
-					b.fill();
-				}
-			}
-			// подсвеченные точки: яркий слой, оставленный только вдоль маршрутов
-			for (const m of Object.keys(routes) as RouteMode[]) {
-				const c = mk(w, h);
-				const g = c.getContext('2d')!;
-				g.drawImage(allBright, 0, 0);
-				g.globalCompositeOperation = 'destination-in';
-				g.setTransform(s * dpr, 0, 0, s * dpr, (rc.x - C0.x * s) * dpr, (rc.y - C0.y * s) * dpr);
-				g.lineWidth = 16 / s;
-				g.lineCap = 'round';
-				g.lineJoin = 'round';
-				for (const route of routes[m]) g.stroke(new Path2D(routePath(route.stops)));
-				bright[m] = c;
-			}
-		}
-
-		// маршрут как набор точек через равный шаг: по ним едут кометы
-		const probePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-		const sampleCache = new Map<string, [number, number][]>();
-		function samples(stops: string[]) {
-			const key = stops.join();
-			let pts = sampleCache.get(key);
-			if (pts) return pts;
-			probePath.setAttribute('d', routePath(stops));
-			const len = probePath.getTotalLength();
-			pts = [];
-			for (let l = 0; l <= len; l += 3) {
-				const p = probePath.getPointAtLength(l);
-				pts.push([p.x, p.y]);
-			}
-			sampleCache.set(key, pts);
-			return pts;
-		}
-
-		type Comet = { pts: [number, number][]; i: number; speed: number };
-		let comets: Comet[] = [];
-		function spawn(m: DivisionId) {
-			comets = [];
-			if (m === 'gorod') return;
-			routes[m].forEach((route, n) => {
-				const pts = samples(route.stops);
-				const count = pts.length > 320 ? 3 : pts.length > 120 ? 2 : 1;
-				// по реке и железной дороге груз идёт медленнее
-				const speed = (route.kind === 'multi' ? 0.55 : 1) * (0.9 + (n % 3) * 0.2);
-				for (let k = 0; k < count; k++) comets.push({ pts, i: ((k / count + n * 0.13) % 1) * pts.length, speed });
-			});
-		}
-
-		const pointer = { x: 0, y: 0, on: false };
-		const host = cv.parentElement!;
-		const onMove = (e: PointerEvent) => {
-			const r = cv.getBoundingClientRect();
-			pointer.x = e.clientX - r.left;
-			pointer.y = e.clientY - r.top;
-			pointer.on = e.pointerType === 'mouse';
-			wake();
-		};
-		const onLeave = () => (pointer.on = false);
-		host.addEventListener('pointermove', onMove);
-		host.addEventListener('pointerleave', onLeave);
-		const lens = mk(1, 1);
-		const lctx = lens.getContext('2d')!;
-
-		function glow(x: number, y: number, r: number) {
-			const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-			g.addColorStop(0, '#fff');
-			g.addColorStop(0.25, 'rgba(190,215,255,.7)');
-			g.addColorStop(1, 'rgba(120,170,255,0)');
-			ctx.fillStyle = g;
-			ctx.beginPath();
-			ctx.arc(x, y, r, 0, 6.2832);
-			ctx.fill();
-		}
-
-		function drawLabels(alpha: number) {
-			if (current === 'gorod' || alpha <= 0.01) return;
-			const list = wide ? labels[current] : ['moscow', current === 'mezhgorod' ? 'vladivostok' : 'yakutsk'];
-			ctx.globalAlpha = alpha * 0.85;
-			ctx.font = `400 ${(wide ? 12.5 : 11) * dpr}px 'Jost Variable', sans-serif`;
-			ctx.fillStyle = '#d4def7';
-			ctx.textBaseline = 'middle';
-			for (const id of list) {
-				const c = cityById[id];
-				if (!c) continue;
-				const [x, y] = toScreen(c.x, c.y);
-				const side = !wide && id === 'vladivostok' ? 'l' : (labelSide[id] ?? 'r');
-				ctx.textAlign = side === 'l' ? 'right' : side === 'r' ? 'left' : 'center';
-				const dx = side === 'l' ? -8 : side === 'r' ? 8 : 0;
-				const dy = side === 't' ? -11 : side === 'b' ? 12 : 0;
-				ctx.fillText(c.name, (x + dx) * dpr, (y + dy) * dpr);
-			}
-			ctx.globalAlpha = 1;
-		}
-
-		function drawCity(alpha: number, tx: number, ty: number, z: number, t: number) {
-			const P = (x: number, y: number): [number, number] => [
-				tx + ((x - C0.x) * s + rc.x) * z,
-				ty + ((y - C0.y) * s + rc.y) * z
-			];
-			const [cx, cy] = P(city.x, city.y);
-			const k = s * z;
-			ctx.globalAlpha = alpha;
-			ctx.fillStyle = '#9fc0ff';
-			city.rings.forEach((ring, i) => {
-				const R = ring.r * k;
-				const n = Math.max(12, Math.floor((6.2832 * R) / 7));
-				for (let j = 0; j < n; j++) {
-					const a = (j / n) * 6.2832;
-					ctx.beginPath();
-					ctx.arc((cx + Math.cos(a) * R) * dpr, (cy + Math.sin(a) * R) * dpr, (i === 2 ? 1.7 : 1.3) * dpr, 0, 6.2832);
-					ctx.fill();
-				}
-			});
-			ctx.font = `500 ${12 * dpr}px 'Jost Variable', sans-serif`;
-			ctx.textAlign = 'center';
-			ctx.textBaseline = 'alphabetic';
-			for (const h of city.highways) {
-				const [x1, y1] = P(h.x1, h.y1);
-				const [x2, y2] = P(h.x2, h.y2);
-				const n = Math.max(1, Math.floor(Math.hypot(x2 - x1, y2 - y1) / 7));
-				ctx.fillStyle = '#9fc0ff';
-				for (let j = 0; j <= n; j++) {
-					ctx.beginPath();
-					ctx.arc((x1 + ((x2 - x1) * j) / n) * dpr, (y1 + ((y2 - y1) * j) / n) * dpr, 1.1 * dpr, 0, 6.2832);
-					ctx.fill();
-				}
-				// на телефоне подписи трасс налезают на города: оставляем только города
-				if (!wide) continue;
-				const [lx, ly] = P(h.lx, h.ly);
-				ctx.fillStyle = '#eef3ff';
-				ctx.fillText(h.name, lx * dpr, (ly - 6) * dpr);
-			}
-			ctx.font = `400 ${(wide ? 13 : 11.5) * dpr}px 'Jost Variable', sans-serif`;
-			for (const town of city.towns) {
-				const [x, y] = P(town.x, town.y);
-				ctx.fillStyle = '#fff';
-				ctx.beginPath();
-				ctx.arc(x * dpr, y * dpr, 2.6 * dpr, 0, 6.2832);
-				ctx.fill();
-				ctx.fillStyle = '#d4def7';
-				ctx.textAlign = town.left ? 'right' : 'left';
-				ctx.fillText(town.name, (x + (town.left ? -8 : 8)) * dpr, (y + 4) * dpr);
-			}
-			// машины на МКАД и ЦКАД
-			const cars: [number, number][] = [
-				[2, 1],
-				[3, -1],
-				[3, 1]
-			];
-			cars.forEach(([i, dir], n) => {
-				const R = city.rings[i].r * k;
-				const a = dir * t * 0.00018 * (i === 2 ? 1.6 : 1) + n * 2.1;
-				glow((cx + Math.cos(a) * R) * dpr, (cy + Math.sin(a) * R) * dpr, 10 * dpr);
-			});
-			ctx.globalAlpha = 1;
-		}
-
-		let raf = 0;
-		let visible = true;
-		let introStart = -1;
-		let last = performance.now();
-		let clock = 0;
-
-		function frame(now: number) {
-			raf = 0;
-			const dt = Math.min(50, now - last);
-			last = now;
-			const still = reduce.matches;
-			if (!still && !stopped) clock += dt;
-			if (introStart < 0) introStart = now;
-			const intro = still ? 1 : Math.min(1, (now - introStart) / 2200);
-
-			if (camAnim) {
-				const t = Math.min(1, (now - camAnim.t0) / camAnim.d);
-				const k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-				const { from, to } = camAnim;
-				cam.z = Math.exp(Math.log(from.z) + (Math.log(to.z) - Math.log(from.z)) * k);
-				// центр движется вместе с масштабом, иначе точка интереса «уплывает»
-				const kz = to.z === from.z ? k : (cam.z - from.z) / (to.z - from.z);
-				cam.x = from.x + (to.x - from.x) * kz;
-				cam.y = from.y + (to.y - from.y) * kz;
-				if (t >= 1) camAnim = null;
-			}
-
-			const z = cam.z;
-			const tx = rc.x * (1 - z) + (C0.x - cam.x) * s * z;
-			const ty = rc.y * (1 - z) + (C0.y - cam.y) * s * z;
-			const cityK = Math.min(1, Math.max(0, (z - 3) / 10));
-
-			ctx.setTransform(1, 0, 0, 1, 0, 0);
-			ctx.clearRect(0, 0, cv.width, cv.height);
-
-			// появление: сеть огней расходится от Москвы
-			ctx.save();
-			if (intro < 1) {
-				const [mx, my] = toScreen(cityById.moscow.x, cityById.moscow.y);
-				const R = Math.hypot(W, H) * (1 - Math.pow(1 - intro, 3));
-				ctx.beginPath();
-				ctx.arc(mx * dpr, my * dpr, R * dpr, 0, 6.2832);
-				ctx.clip();
-			}
-			ctx.setTransform(z, 0, 0, z, tx * dpr, ty * dpr);
-			ctx.globalAlpha = 1 - cityK;
-			if (cityK < 1) ctx.drawImage(dots, 0, 0);
-			let fading = false;
-			for (const m of Object.keys(brightAlpha) as RouteMode[]) {
-				const target = m === current ? 1 : 0;
-				brightAlpha[m] += (target - brightAlpha[m]) * (still ? 1 : Math.min(1, dt / 220));
-				if (Math.abs(target - brightAlpha[m]) > 0.01) fading = true;
-				if (brightAlpha[m] > 0.01 && cityK < 1) {
-					ctx.globalAlpha = brightAlpha[m] * (1 - cityK);
-					ctx.drawImage(bright[m]!, 0, 0);
-				}
-			}
-			ctx.restore();
-
-			// линза под курсором: точки рядом становятся ярче
-			if (pointer.on && z < 1.5 && !still) {
-				const R = Math.round(110 * dpr);
-				lens.width = lens.height = R * 2;
-				lctx.drawImage(allBright, pointer.x * dpr - R, pointer.y * dpr - R, R * 2, R * 2, 0, 0, R * 2, R * 2);
-				lctx.globalCompositeOperation = 'destination-in';
-				const g = lctx.createRadialGradient(R, R, 0, R, R, R);
-				g.addColorStop(0, 'rgba(0,0,0,.9)');
-				g.addColorStop(1, 'rgba(0,0,0,0)');
-				lctx.fillStyle = g;
-				lctx.fillRect(0, 0, R * 2, R * 2);
-				lctx.globalCompositeOperation = 'source-over';
-				ctx.drawImage(lens, pointer.x * dpr - R, pointer.y * dpr - R);
-			}
-
-			const mapK = Math.max(0, 1 - (z - 1) * 2);
-			drawLabels(mapK * Math.min(1, Math.max(0, (intro - 0.7) / 0.3)));
-
-			// кометы: машины на маршрутах; при «уменьшить движение» их нет, маршруты и так подсвечены
-			if (mapK > 0 && intro > 0.6 && !still) {
-				const step = stopped ? 0 : dt * 0.02;
-				ctx.lineCap = 'round';
-				ctx.globalAlpha = mapK;
-				for (const c of comets) {
-					const n = c.pts.length;
-					c.i = (c.i + step * c.speed) % n;
-					const head = Math.floor(c.i);
-					const tail = Math.min(head, 26);
-					for (let i = 0; i < tail; i++) {
-						const a = c.pts[head - i];
-						const b = c.pts[head - i - 1];
-						const [ax, ay] = toScreen(a[0], a[1]);
-						const [bx, by] = toScreen(b[0], b[1]);
-						ctx.strokeStyle = `rgba(160,200,255,${(1 - i / tail) * 0.85})`;
-						ctx.lineWidth = (2.4 - i * 0.07) * dpr;
-						ctx.beginPath();
-						ctx.moveTo(ax * dpr, ay * dpr);
-						ctx.lineTo(bx * dpr, by * dpr);
-						ctx.stroke();
-					}
-					const [hx, hy] = toScreen(c.pts[head][0], c.pts[head][1]);
-					glow(hx * dpr, hy * dpr, 9 * dpr);
-				}
-				ctx.globalAlpha = 1;
-			}
-
-			if (cityK > 0) drawCity(cityK, tx, ty, z, clock);
-
-			// без движения и без изменений кадр не перерисовывается
-			const busy = intro < 1 || !!camAnim || fading || pointer.on || (!still && !stopped);
-			if (visible && busy && !document.hidden) raf = requestAnimationFrame(frame);
-		}
-
-		function wake() {
-			if (!raf && visible && W) {
-				last = performance.now();
-				raf = requestAnimationFrame(frame);
-			}
-		}
-		kick = wake;
-
-		function cityZoom() {
-			return Math.min(40, (Math.min(W, 900) * (wide ? 0.25 : 0.42)) / (city.rings[3].r * s));
-		}
-
-		onMode = (m) => {
-			if (m === current) return;
-			current = m;
-			spawn(m);
-			const to = m === 'gorod' ? { x: city.x, y: city.y, z: cityZoom() } : { x: C0.x, y: C0.y, z: 1 };
-			if (reduce.matches || !W) Object.assign(cam, to);
-			else camAnim = { from: { ...cam }, to, t0: performance.now(), d: 1700 };
-			wake();
-		};
-
-		layout();
-		spawn(current);
-		if (mode !== current) onMode(mode);
-		wake();
-
-		const io = new IntersectionObserver(([e]) => {
-			visible = e.isIntersecting;
-			wake();
-		});
-		io.observe(cv);
-		let resizeTimer = 0;
+	function measure(node: HTMLElement) {
 		const ro = new ResizeObserver(() => {
-			clearTimeout(resizeTimer);
-			resizeTimer = window.setTimeout(() => {
-				if (layout()) {
-					cancelAnimationFrame(raf);
-					raf = 0;
-					wake();
-				}
-			}, 120);
+			stageW = node.clientWidth;
+			stageH = node.clientHeight;
+			wide = innerWidth >= 1024;
 		});
-		ro.observe(box);
-		ro.observe(cv);
-		reduce.addEventListener('change', wake);
-		document.addEventListener('visibilitychange', wake);
-		// подписи городов рисуются шрифтом сайта: перерисовать, когда он загрузится
-		document.fonts?.ready.then(wake);
+		ro.observe(node);
+		return { destroy: () => ro.disconnect() };
+	}
 
-		return () => {
-			cancelAnimationFrame(raf);
-			clearTimeout(resizeTimer);
-			io.disconnect();
-			ro.disconnect();
-			host.removeEventListener('pointermove', onMove);
-			host.removeEventListener('pointerleave', onLeave);
-			reduce.removeEventListener('change', wake);
-			document.removeEventListener('visibilitychange', wake);
-			onMode = undefined;
-			kick = undefined;
-		};
-	});
+	const pos = (x: number, y: number) => `left:${(x / VW) * 100}%;top:${(y / VH) * 100}%`;
 </script>
 
-<canvas bind:this={canvas} aria-hidden="true"></canvas>
+<div class="map" class:zoomed={mode === 'gorod'} class:paused>
+	<div class="stage" use:measure>
+		<div class="cam" style:--k={cam.k} style:--tx="{cam.tx}px" style:--ty="{cam.ty}px">
+			<img
+				class="relief"
+				src="/map/russia-1400.webp"
+				srcset="/map/russia-800.webp 800w, /map/russia-1400.webp 1400w, /map/russia-2400.webp 2400w"
+				sizes="(min-width: 64rem) 70vw, 100vw"
+				width={VW}
+				height={VH}
+				alt=""
+				fetchpriority="high"
+			/>
+
+			<svg viewBox="0 0 {VW} {VH}" preserveAspectRatio="none" aria-hidden="true">
+				{#each Object.entries(relief.arcs) as [m, arcs] (m)}
+					<g class="arcs" class:on={arcMode === m}>
+						{#each arcs as a, i (a.to)}
+							<path class="halo" d={a.d} style:--i={i} stroke-width={7 / u} />
+							<path class="arc" class:hot={hot === a.to} d={a.d} pathLength="1" style:--i={i} stroke-width={1.5 / u} />
+						{/each}
+					</g>
+				{/each}
+
+				<g class="scheme" stroke-width={1.2 / (u * cam.k)}>
+					{#each highways as h (h.name)}
+						<path class="road" d={h.d} />
+					{/each}
+					{#each relief.scheme.rings as r (r.name)}
+						<path class="ring" d={r.d} />
+					{/each}
+				</g>
+			</svg>
+
+			<div class="labels">
+				{#if mode !== 'gorod'}
+					{#each relief.cities as c (c.id)}
+						{#if c.id !== 'moscow'}
+							<span
+								class="city side-{side(c.id)}"
+								class:lit={arcTo.has(c.id) || labelSet.includes(c.id)}
+								class:named={shown(c)}
+								style={pos(c.x, c.y)}
+								role="presentation"
+								onpointerenter={() => (hot = c.id)}
+								onpointerleave={() => (hot = null)}
+							>
+								<i></i><b>{c.name}</b>
+							</span>
+						{/if}
+					{/each}
+				{:else}
+					{#each highways.filter((h) => h.named) as h (h.name)}
+						<span class="hw" style={pos(h.lx, h.ly)}><b>{h.name}</b></span>
+					{/each}
+					{#if roomy}<span class="ringname" style={pos(ckad.x, ckad.y)}><b>ЦКАД</b></span>{/if}
+					{#each sites as c (c.id)}
+						<span class="city lit named site side-{side(c.id)}" style={pos(c.x, c.y)}><i></i><b>{c.name}</b></span>
+					{/each}
+				{/if}
+
+				<span class="hub" style={pos(moscow.x, moscow.y)}>
+					<i class="beam"></i>
+					<i class="pulse"></i>
+					<i class="core"></i>
+					<b>Москва</b>
+				</span>
+			</div>
+		</div>
+	</div>
+</div>
 
 <style>
-	canvas {
+	@property --k {
+		syntax: '<number>';
+		inherits: true;
+		initial-value: 1;
+	}
+
+	@property --tx {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+
+	@property --ty {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+
+	/* поле с запасом: при приближении края картинки уходят в мягкую растушёвку, а не обрезаются линией */
+	.map {
 		position: absolute;
 		inset: 0;
-		z-index: -1;
+		display: grid;
+		place-items: center;
+		padding: 3%;
+		container-type: size;
+		overflow: hidden;
+		--fade-x: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+		--fade-y: linear-gradient(to bottom, transparent, #000 4%, #000 96%, transparent);
+		-webkit-mask-image: var(--fade-x), var(--fade-y);
+		-webkit-mask-composite: source-in;
+		mask-image: var(--fade-x), var(--fade-y);
+		mask-composite: intersect;
+	}
+
+	.stage {
+		position: relative;
+		width: min(100cqw, 100cqh * 2280 / 1035);
+		aspect-ratio: 2280 / 1035;
+	}
+
+	.cam {
+		position: absolute;
+		inset: 0;
+		transform-origin: 0 0;
+		transform: translate(var(--tx), var(--ty)) scale(var(--k));
+	}
+
+	.relief {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
+		user-select: none;
+		-webkit-user-drag: none;
+	}
+
+	svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		fill: none;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	/* дуги маршрутов */
+	.arcs {
+		opacity: 0;
+		transition: opacity 200ms var(--ease-out);
+	}
+
+	.arcs.on {
+		opacity: 1;
+	}
+
+	.halo {
+		stroke: rgb(127 176 255 / 0.12);
+	}
+
+	.arc {
+		stroke: #b9d2ff;
+		stroke-opacity: 0.75;
+		transition: stroke 200ms var(--ease-out), stroke-opacity 200ms var(--ease-out);
+	}
+
+	.arc.hot {
+		stroke: #fff;
+		stroke-opacity: 1;
+	}
+
+	/* схема Москвы */
+	.scheme {
+		opacity: 0;
+		transition: opacity 250ms var(--ease-out);
+	}
+
+	.road {
+		stroke: rgb(156 192 255 / 0.55);
+	}
+
+	.ring {
+		stroke: #cfe0ff;
+		/* зона внутри колец чуть светлее: видно, где город, а где область */
+		fill: rgb(127 176 255 / 0.07);
+	}
+
+	/* подписи */
+	.labels {
+		position: absolute;
+		inset: 0;
+	}
+
+	.city,
+	.hub,
+	.hw,
+	.ringname {
+		position: absolute;
+		width: 0;
+		height: 0;
+		/* подписи не растут вместе с картой при приближении */
+		scale: calc(1 / var(--k));
+	}
+
+	.city i {
+		position: absolute;
+		left: -0.1875rem;
+		top: -0.1875rem;
+		width: 0.375rem;
+		height: 0.375rem;
+		border-radius: 50%;
+		background: #8fb8ff;
+		opacity: 0.45;
+		transition: opacity 200ms var(--ease-out);
+	}
+
+	.city.lit i {
+		background: #fff;
+		opacity: 1;
+		box-shadow:
+			0 0 0 0.1875rem rgb(127 176 255 / 0.22),
+			0 0 0.75rem 0.125rem rgb(127 176 255 / 0.7);
+	}
+
+	.city b,
+	.hub b,
+	.hw b {
+		position: absolute;
+		white-space: nowrap;
+		font-weight: 450;
+		font-size: 0.8125rem;
+		line-height: 1;
+		color: #eef3ff;
+		text-shadow:
+			0 0 0.25rem var(--color-night),
+			0 0 0.75rem var(--color-night),
+			0 0 1.5rem var(--color-night);
+		pointer-events: none;
+	}
+
+	.city b {
+		display: none;
+	}
+
+	.city.named b {
+		display: block;
+	}
+
+	.side-r b {
+		left: 0.55rem;
+		top: -0.5rem;
+	}
+
+	.side-l b {
+		right: 0.55rem;
+		top: -0.5rem;
+	}
+
+	.side-t b {
+		left: 0;
+		bottom: 0.55rem;
+		translate: -50% 0;
+	}
+
+	.side-b b {
+		left: 0;
+		top: 0.55rem;
+		translate: -50% 0;
+	}
+
+	.city.named {
+		pointer-events: auto;
+	}
+
+	.city.named::after {
+		/* зона наведения больше точки */
+		content: '';
+		position: absolute;
+		inset: -0.75rem;
+	}
+
+	.site b {
+		font-size: 0.9375rem;
+		font-weight: 500;
+	}
+
+	.ringname b {
+		position: absolute;
+		left: 0.3rem;
+		bottom: 0.3rem;
+		font-size: 0.6875rem;
+		font-weight: 500;
+		letter-spacing: 0.04em;
+		color: #cfe0ff;
+		text-shadow: 0 0 0.5rem var(--color-night);
+	}
+
+	.hw b {
+		translate: -50% -50%;
+		padding: 0.125rem 0.375rem;
+		border-radius: 999px;
+		font-size: 0.6875rem;
+		font-weight: 500;
+		color: var(--color-navy);
+		background: #cfe0ff;
+		text-shadow: none;
+	}
+
+	/* Москва: опорная точка всех маршрутов — столб света и спокойная пульсация */
+	.hub i {
+		position: absolute;
+		border-radius: 50%;
+	}
+
+	.hub .core {
+		left: -0.3125rem;
+		top: -0.3125rem;
+		width: 0.625rem;
+		height: 0.625rem;
+		background: #fff;
+		box-shadow:
+			0 0 0 0.25rem rgb(127 176 255 / 0.3),
+			0 0 1.25rem 0.375rem rgb(127 176 255 / 0.85);
+	}
+
+	.hub .pulse {
+		left: -1rem;
+		top: -1rem;
+		width: 2rem;
+		height: 2rem;
+		border: 1px solid #b9d2ff;
+		opacity: 0;
+	}
+
+	.hub .beam {
+		left: -0.0625rem;
+		bottom: 0;
+		width: 0.125rem;
+		height: 3.25rem;
+		border-radius: 1px;
+		background: linear-gradient(to top, #fff, rgb(143 184 255 / 0));
+	}
+
+	.hub b {
+		left: 0;
+		top: 0.75rem;
+		translate: -50% 0;
+		font-size: 0.9375rem;
+		font-weight: 550;
+	}
+
+	/* «Город»: камера наезжает на Москву, рельеф уходит в глубину, проступает схема */
+	/* рельеф растворяется по ходу наезда: остаётся чистая схема на фоне первого экрана */
+	.map.zoomed .relief {
+		opacity: 0;
+		filter: blur(0.6px);
+	}
+
+	.map.zoomed .scheme {
+		opacity: 1;
+		transition-delay: 450ms;
+	}
+
+	.map.zoomed .labels .city,
+	.map.zoomed .labels .hw,
+	.map.zoomed .labels .ringname {
+		animation: appear 300ms var(--ease-out) 550ms both;
+	}
+
+	.map.zoomed .hub .beam {
+		opacity: 0;
+	}
+
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.cam {
+			transition:
+				--k 1100ms cubic-bezier(0.65, 0, 0.35, 1),
+				--tx 1100ms cubic-bezier(0.65, 0, 0.35, 1),
+				--ty 1100ms cubic-bezier(0.65, 0, 0.35, 1);
+		}
+
+		.relief {
+			transition:
+				opacity 900ms var(--ease-out),
+				filter 900ms var(--ease-out);
+			animation: settle 1400ms var(--ease-expo) both;
+		}
+
+		/* дуги вычерчиваются из Москвы одна за другой */
+		.arcs.on .arc {
+			stroke-dasharray: 1 1;
+			animation: draw 1100ms var(--ease-out) both;
+			animation-delay: calc(300ms + var(--i) * 60ms);
+		}
+
+		.arcs.on .halo {
+			animation: fade 900ms var(--ease-out) both;
+			animation-delay: calc(500ms + var(--i) * 60ms);
+		}
+
+		.hub .pulse {
+			animation: pulse 2600ms var(--ease-out) infinite 1200ms;
+		}
+
+		.paused .hub .pulse {
+			animation-play-state: paused;
+		}
+	}
+
+	@keyframes settle {
+		from {
+			opacity: 0;
+			transform: scale(1.035);
+		}
+	}
+
+	@keyframes draw {
+		from {
+			stroke-dashoffset: 1;
+		}
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+
+	@keyframes fade {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes pulse {
+		from {
+			opacity: 0.8;
+			transform: scale(0.5);
+		}
+		to {
+			opacity: 0;
+			transform: scale(2.4);
+		}
+	}
+
+	@media (max-width: 63.99rem) {
+		.city b,
+		.hub b,
+		.hw b {
+			font-size: 0.6875rem;
+		}
+
+		.site b {
+			font-size: 0.75rem;
+		}
+
+		.hub .beam {
+			height: 2rem;
+		}
+
+		/* на узкой схеме номера трасс и подпись кольца не помещаются рядом с городами */
+		.hw,
+		.ringname {
+			display: none;
+		}
+
+		.city i {
+			width: 0.3125rem;
+			height: 0.3125rem;
+			left: -0.15625rem;
+			top: -0.15625rem;
+		}
 	}
 </style>
