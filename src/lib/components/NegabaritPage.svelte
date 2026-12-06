@@ -93,7 +93,7 @@
 	<div class="wrap">
 		<header class="head">
 			<h2 class="display h-section" id="sheet-title">Услуги направления</h2>
-			<p>{nbsp(introMain.join(' '))}</p>
+			{#if introMain.length}<p>{nbsp(introMain.join(' '))}</p>{/if}
 		</header>
 
 		<div class="sheet">
@@ -221,7 +221,12 @@
 		<ol class="seq">
 			{#each steps.items as s, i (s.title)}
 				<li>
-					<span class="n display nums" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+					<!-- вместо номера огни на дороге: у шага N горят первые N, текущий крупнее -->
+					<span class="lights" aria-hidden="true">
+						{#each steps.items as _, j (j)}
+							<i class:on={j < i} class:now={j === i}></i>
+						{/each}
+					</span>
 					<h3>{s.title}</h3>
 					<p>{nbsp(s.text)}</p>
 				</li>
@@ -712,19 +717,43 @@
 
 	.seq li {
 		display: grid;
-		grid-template-columns: 3.5rem minmax(0, 1fr);
-		column-gap: 1rem;
-		row-gap: 0.35rem;
-		padding-block: 1.25rem;
-		border-top: 1px solid var(--color-line);
+		align-content: start;
+		row-gap: 0.4rem;
+		padding-block: 1.5rem;
 	}
 
-	.n {
-		grid-row: 1 / span 2;
-		font-size: 2.25rem;
-		font-weight: 260;
-		line-height: 1;
-		color: var(--color-road);
+	/* дорога шага: пунктир с огнями, пройденные горят, текущий светится */
+	.lights {
+		display: flex;
+		align-items: center;
+		gap: 1.1rem;
+		height: 1.25rem;
+		margin-bottom: 0.9rem;
+		background: radial-gradient(circle, var(--color-edge) 1px, transparent 1.6px) 0 50% / 6px 4px repeat-x;
+	}
+
+	.lights i {
+		flex: none;
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 50%;
+		border: 1.5px solid var(--color-edge);
+		background: var(--color-paper);
+	}
+
+	.lights i.on {
+		border-color: var(--color-road);
+		background: var(--color-road);
+	}
+
+	.lights i.now {
+		width: 0.95rem;
+		height: 0.95rem;
+		border: 0;
+		background: var(--color-road);
+		box-shadow:
+			0 0 0 4px rgb(36 80 224 / 0.14),
+			0 0 0.9rem rgb(36 80 224 / 0.55);
 	}
 
 	.seq h3 {

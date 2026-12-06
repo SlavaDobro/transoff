@@ -182,7 +182,6 @@
 				</div>
 			{/each}
 		</div>
-		<p class="scale-note">Все машины нарисованы в одном масштабе</p>
 	</div>
 </section>
 
@@ -597,12 +596,6 @@
 
 	.facts .price dd {
 		color: var(--color-road);
-	}
-
-	.scale-note {
-		margin-top: 0.75rem;
-		font-size: 0.875rem;
-		color: var(--color-muted);
 	}
 
 	/* ——— стоимость ——— */
