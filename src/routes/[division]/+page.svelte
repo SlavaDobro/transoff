@@ -3,10 +3,10 @@
 	import Sections from '#lib/components/Sections.svelte';
 	import Faq from '#lib/components/Faq.svelte';
 	import Vehicle from '#lib/components/Vehicle.svelte';
-	import DistanceSign from '#lib/components/DistanceSign.svelte';
 	import RouteSurvey from '#lib/components/RouteSurvey.svelte';
 	import CityAccess from '#lib/components/CityAccess.svelte';
 	import Seo from '#lib/components/Seo.svelte';
+	import MezhgorodPage from '#lib/components/MezhgorodPage.svelte';
 	import { nbsp, tel } from '#lib/format.ts';
 	import { serviceCargo } from '#lib/vehicles.ts';
 	import type { PageProps } from './$types';
@@ -19,11 +19,14 @@
 
 <Seo title={d.metaTitle} description={d.metaDescription} />
 
+<!-- у «Межгорода» своя раскладка, остальные направления собираются из общих блоков -->
+{#if d.id === 'mezhgorod'}
+	<MezhgorodPage {d} services={data.services} />
+{:else}
+
 <PageHero title={d.title} lead={d.lead} sign={{ id: d.id, label: d.sign }} tone={d.id}>
 	{#snippet aside()}
-		{#if d.id === 'mezhgorod'}
-			<DistanceSign />
-		{:else if d.id === 'negabarit'}
+		{#if d.id === 'negabarit'}
 			<figure class="gauge-fig">
 				<div class="gauge-rig"><Vehicle id="tral" cargo={{ l: 8.2, h: 3.3 }} gauge over /></div>
 				<figcaption>{nbsp('С грузом высотой 3,3 м автопоезд выше 4 метров: это негабарит, нужно разрешение. Пришлите размеры, и мы проверим ваш груз.')}</figcaption>
@@ -56,7 +59,7 @@
 								<p>{nbsp(s.note)}</p>
 								{#if s.specs.length}
 									<dl class="nums">
-										{#each s.specs as spec (spec.label)}
+										{#each s.specs.slice(0, 3) as spec (spec.label)}
 											<div><dt>{spec.label}</dt><dd>{spec.value}</dd></div>
 										{/each}
 									</dl>
@@ -83,6 +86,8 @@
 
 {#if d.faq?.length}
 	<Faq items={d.faq} />
+{/if}
+
 {/if}
 
 <style>

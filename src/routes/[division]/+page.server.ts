@@ -12,7 +12,7 @@ export const load: PageServerLoad = ({ params }) => {
 			title: navTitle,
 			note: navNote,
 			vehicle,
-			specs: (specs ?? []).slice(0, 3)
+			specs: specs ?? []
 		}))
 	};
 };
