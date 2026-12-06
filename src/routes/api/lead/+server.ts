@@ -12,6 +12,7 @@ import type { RequestHandler } from './$types';
 */
 
 const SIGN: Record<string, string> = { mezhgorod: 'Межгород', negabarit: 'Негабарит', gorod: 'Город' };
+const CONTACT: Record<string, string> = { call: 'звонок', whatsapp: 'WhatsApp', telegram: 'Telegram', max: 'MAX' };
 const clean = (value: unknown, max = 300) =>
 	typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
@@ -33,8 +34,12 @@ export const POST: RequestHandler = async ({ request }) => {
 		cargo: clean(body.cargo),
 		mass: clean(body.mass, 40),
 		dims: clean(body.dims, 80),
+		date: /^\d{4}-\d{2}-\d{2}$/.test(clean(body.date, 10)) ? clean(body.date, 10) : '',
+		details: clean(body.details, 1000),
+		name: clean(body.name, 120),
 		company: clean(body.company),
 		phone: clean(body.phone, 40),
+		contact: CONTACT[clean(body.contact, 20)] ? clean(body.contact, 20) : 'call',
 		page: clean(body.page, 200),
 		at: new Date().toISOString()
 	};
@@ -59,8 +64,12 @@ export const POST: RequestHandler = async ({ request }) => {
 		lead.cargo && `Груз: ${lead.cargo}`,
 		lead.mass && `Масса: ${lead.mass} т`,
 		lead.dims && `Габариты: ${lead.dims} м`,
+		lead.date && `Погрузка: ${lead.date.split('-').reverse().join('.')}`,
+		lead.details && `Подробности: ${lead.details}`,
+		lead.name && `Имя: ${lead.name}`,
 		lead.company && `Компания: ${lead.company}`,
 		`Телефон: ${lead.phone}`,
+		`Ответить: ${CONTACT[lead.contact]}`,
 		`Страница: ${lead.page}`
 	]
 		.filter(Boolean)
