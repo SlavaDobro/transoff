@@ -138,7 +138,7 @@
 	}
 
 	.services {
-		padding-block: clamp(3rem, 7vw, 6rem) 0;
+		padding-block: var(--section-y) 0;
 	}
 
 	.services ul {

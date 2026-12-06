@@ -77,12 +77,12 @@
 
 <style>
 	.block {
-		padding-block: clamp(2.5rem, 5vw, 4.5rem);
+		padding-block: var(--block-y);
 	}
 
 	.block + .block .row {
-		padding-top: clamp(2.5rem, 5vw, 4.5rem);
-		border-top: 1px solid var(--color-line);
+		padding-top: var(--block-y);
+		background: var(--seam);
 	}
 
 	.block + .block {

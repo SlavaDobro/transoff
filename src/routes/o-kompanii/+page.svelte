@@ -75,16 +75,16 @@
 	}
 
 	.about {
-		padding-block: clamp(3rem, 7vw, 6rem) clamp(2.5rem, 5vw, 4.5rem);
+		padding-block: var(--section-y) var(--block-y);
 	}
 
 	.values {
-		padding-bottom: clamp(4rem, 8vw, 7rem);
+		padding-bottom: var(--section-y);
 	}
 
 	.values .grid-2 {
-		padding-top: clamp(2.5rem, 5vw, 4.5rem);
-		border-top: 1px solid var(--color-line);
+		padding-top: var(--block-y);
+		background: var(--seam);
 	}
 
 	.grid-2 {

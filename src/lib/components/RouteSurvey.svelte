@@ -183,7 +183,7 @@
 	}
 
 	.stage {
-		padding-block: clamp(3.5rem, 7vw, 6rem);
+		padding-block: var(--section-y);
 	}
 
 	/* при прокрутке сцена стоит на месте, а трал едет: высота секции задаёт длину пути */

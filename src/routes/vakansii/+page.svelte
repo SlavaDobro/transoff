@@ -33,7 +33,7 @@
 
 <style>
 	.jobs {
-		padding-block: clamp(2.5rem, 6vw, 5rem) clamp(4rem, 8vw, 7rem);
+		padding-block: var(--block-y) var(--section-y);
 	}
 
 	li {

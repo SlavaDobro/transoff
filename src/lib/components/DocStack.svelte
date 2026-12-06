@@ -80,7 +80,7 @@
 
 <style>
 	.docs {
-		padding-block: clamp(4rem, 9vw, 8rem);
+		padding-block: var(--section-y);
 		background: var(--color-fog);
 		overflow-x: clip;
 	}

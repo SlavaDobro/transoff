@@ -55,7 +55,7 @@
 	.page-hero {
 		position: relative;
 		isolation: isolate;
-		padding-block: 7rem clamp(3rem, 6vw, 5rem);
+		padding-block: 7rem clamp(2.5rem, 1rem + 3.5vw, 4rem);
 		background:
 			radial-gradient(70% 110% at 92% 0%, #173aa3 0%, #0c215f 45%, transparent 80%),
 			var(--color-night);

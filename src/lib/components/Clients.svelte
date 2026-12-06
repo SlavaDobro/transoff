@@ -45,8 +45,8 @@
 	.clients {
 		display: grid;
 		gap: clamp(1.5rem, 3vw, 2.25rem);
-		margin-top: clamp(3rem, 6vw, 4.5rem);
-		padding-top: clamp(2rem, 4vw, 3rem);
+		margin-top: var(--block-y);
+		padding-top: var(--block-y);
 		border-top: 1px solid rgb(255 255 255 / 0.16);
 	}
 

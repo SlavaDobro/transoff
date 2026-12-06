@@ -21,14 +21,14 @@
 
 <style>
 	.faq {
-		padding-block: clamp(2.5rem, 5vw, 4.5rem);
+		padding-block: var(--block-y) var(--section-y);
 	}
 
 	.row {
 		display: grid;
 		gap: 1.5rem;
-		padding-top: clamp(2.5rem, 5vw, 4.5rem);
-		border-top: 1px solid var(--color-line);
+		padding-top: var(--block-y);
+		background: var(--seam);
 	}
 
 	details {

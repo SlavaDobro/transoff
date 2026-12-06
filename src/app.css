@@ -36,6 +36,14 @@
 	--ease-out: cubic-bezier(0.2, 0, 0, 1);
 	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 	--ease-expo: cubic-bezier(0.22, 1, 0.36, 1);
+
+	/* Ритм страницы: два отступа на весь сайт.
+	   --section-y — сверху и снизу у крупного блока (полосы своего цвета): 48 px на телефоне, 80 px на ПК.
+	   --block-y — между частями внутри одного блока: 32 px на телефоне, 48 px на ПК. */
+	--section-y: clamp(3rem, 1rem + 4.2vw, 5rem);
+	--block-y: clamp(2rem, 1rem + 2.4vw, 3rem);
+	/* шов между частями блока: строка огоньков, как разделитель направлений на главной */
+	--seam: radial-gradient(circle, var(--color-edge) 1.1px, transparent 1.6px) 0 0 / 9px 3px repeat-x;
 }
 
 @layer base {

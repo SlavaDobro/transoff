@@ -74,7 +74,7 @@
 	.layout {
 		display: grid;
 		gap: 2rem;
-		padding-block: clamp(2rem, 5vw, 4rem) clamp(3rem, 7vw, 6rem);
+		padding-block: var(--block-y) var(--section-y);
 	}
 
 	.toc {
@@ -117,7 +117,7 @@
 	}
 
 	.related {
-		padding-block: 0 clamp(4rem, 8vw, 7rem);
+		padding-block: 0 var(--section-y);
 	}
 
 	.related .wrap {

@@ -434,7 +434,7 @@
 
 <style>
 	.lead-section {
-		padding-block: clamp(4rem, 9vw, 8rem);
+		padding-block: var(--section-y);
 		background: var(--color-fog);
 		scroll-margin-top: 4rem;
 	}

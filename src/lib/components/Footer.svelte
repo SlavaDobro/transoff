@@ -60,7 +60,7 @@
 
 <style>
 	.footer {
-		padding-block: clamp(3rem, 7vw, 5.5rem) 2rem;
+		padding-block: var(--section-y) 2rem;
 		background:
 			radial-gradient(50% 80% at 10% 0%, rgb(23 58 163 / 0.45), transparent 70%),
 			var(--color-night);

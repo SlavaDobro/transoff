@@ -165,14 +165,14 @@
 
 <style>
 	section:not(:first-of-type) {
-		padding-block: clamp(4rem, 9vw, 8rem);
+		padding-block: var(--section-y);
 	}
 
 	.section-head {
 		display: grid;
 		gap: 1rem;
 		max-width: 46rem;
-		margin-bottom: clamp(2rem, 5vw, 3.5rem);
+		margin-bottom: clamp(1.5rem, 1rem + 2vw, 2.5rem);
 	}
 
 	.section-head .lead {
@@ -183,7 +183,7 @@
 	/* разделитель из огоньков — тот же мотив, что и карта на первом экране */
 	.direction {
 		border-top: 0 !important;
-		background: radial-gradient(circle, var(--color-edge) 1.1px, transparent 1.6px) 0 0 / 9px 3px repeat-x;
+		background: var(--seam);
 	}
 
 	.fit-section {
@@ -199,8 +199,13 @@
 	.direction {
 		display: grid;
 		gap: 2rem;
-		padding-block: clamp(2rem, 5vw, 3.5rem);
+		padding-block: var(--block-y);
 		border-top: 1px solid var(--color-line);
+	}
+
+	/* у последнего направления отступ снизу даёт сама секция, не удваиваем */
+	.direction:last-child {
+		padding-bottom: 0;
 	}
 
 	.direction-text {
@@ -248,7 +253,7 @@
 			radial-gradient(60% 120% at 80% 0%, rgb(23 58 163 / 0.9), transparent 70%),
 			var(--color-night);
 		color: #fff;
-		padding-block: clamp(3.5rem, 7vw, 6rem) !important;
+		padding-block: var(--section-y) !important;
 		overflow: hidden;
 	}
 
