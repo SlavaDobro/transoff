@@ -64,6 +64,8 @@ export type Division = {
 	/** Прямая линия логистов направления, если она отличается от общей. */
 	phone?: string;
 	email?: string;
+	/** Мессенджеры логистов направления. */
+	messengers?: { label: string; href: string }[];
 	sections: Section[];
 	faq?: Faq[];
 };

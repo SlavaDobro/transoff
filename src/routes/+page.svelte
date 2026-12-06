@@ -6,6 +6,7 @@
 	import CargoFit from '#lib/components/CargoFit.svelte';
 	import Vehicle from '#lib/components/Vehicle.svelte';
 	import DocStack from '#lib/components/DocStack.svelte';
+	import Clients from '#lib/components/Clients.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { nbsp } from '#lib/format.ts';
 	import { countUp } from '#lib/count-up.ts';
@@ -116,6 +117,7 @@
 				</div>
 			{/each}
 		</dl>
+		<Clients />
 	</div>
 </section>
 
@@ -280,7 +282,7 @@
 		gap: 2rem 1.5rem;
 	}
 
-	.facts div {
+	.facts dl > div {
 		display: flex;
 		flex-direction: column-reverse;
 		gap: 0.35rem;

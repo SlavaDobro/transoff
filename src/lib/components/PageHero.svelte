@@ -11,12 +11,14 @@
 		/** Правая колонка: схема машины, параметры, контакты. */
 		aside?: Snippet;
 		children?: Snippet;
+		/** Фон направления: разметка трассы, чертёжная сетка или кольца города. Без него сетка огней. */
+		tone?: DivisionId;
 	};
 
-	let { title, lead, crumbs = [], sign, aside, children }: Props = $props();
+	let { title, lead, crumbs = [], sign, aside, children, tone }: Props = $props();
 </script>
 
-<section class="page-hero on-dark" class:with-aside={!!aside}>
+<section class="page-hero on-dark tone-{tone ?? 'lights'}" class:with-aside={!!aside}>
 	<div class="wrap">
 		{#if crumbs.length}
 			<nav class="crumbs" aria-label="Хлебные крошки">
@@ -70,6 +72,47 @@
 		background-image: radial-gradient(circle, rgb(127 176 255 / 0.42) 1.1px, transparent 1.7px);
 		background-size: 12px 12px;
 		mask-image: radial-gradient(55% 80% at 88% 20%, #000 0%, transparent 100%);
+	}
+
+	/* межгород: прерывистая разметка полос уходит вправо */
+	.tone-mezhgorod::before {
+		background-image:
+			repeating-linear-gradient(90deg, rgb(127 176 255 / 0.4) 0 2.5rem, transparent 2.5rem 4.5rem),
+			repeating-linear-gradient(90deg, rgb(127 176 255 / 0.22) 0 2.5rem, transparent 2.5rem 4.5rem);
+		background-size:
+			100% 2px,
+			100% 2px;
+		background-position:
+			0 62%,
+			2rem 82%;
+		background-repeat: no-repeat;
+		mask-image: linear-gradient(90deg, transparent 30%, #000 100%);
+	}
+
+	/* негабарит: чертёжная сетка, как на проекте перевозки */
+	.tone-negabarit::before {
+		background-image:
+			linear-gradient(rgb(127 176 255 / 0.16) 1px, transparent 1px),
+			linear-gradient(90deg, rgb(127 176 255 / 0.16) 1px, transparent 1px),
+			linear-gradient(rgb(127 176 255 / 0.07) 1px, transparent 1px),
+			linear-gradient(90deg, rgb(127 176 255 / 0.07) 1px, transparent 1px);
+		background-size:
+			5rem 5rem,
+			5rem 5rem,
+			1rem 1rem,
+			1rem 1rem;
+		mask-image: radial-gradient(60% 90% at 85% 40%, #000 0%, transparent 100%);
+	}
+
+	/* город: кольца расходятся от центра */
+	.tone-gorod::before {
+		background-image: repeating-radial-gradient(
+			circle at 80% 45%,
+			transparent 0 3.9rem,
+			rgb(127 176 255 / 0.22) 3.9rem calc(3.9rem + 1px),
+			transparent calc(3.9rem + 1px) 4rem
+		);
+		mask-image: radial-gradient(50% 75% at 80% 45%, #000 0%, transparent 100%);
 	}
 
 	.crumbs ol {

@@ -65,21 +65,23 @@ export type Nav = {
 		points: string[];
 		phone?: string;
 		email?: string;
+		messengers?: { label: string; href: string }[];
 	}[];
 	services: { path: string; division: DivisionId; title: string; note: string; vehicle?: VehicleId }[];
-	company: Pick<typeof company, 'name' | 'phone' | 'phoneHref' | 'email' | 'address' | 'metro' | 'socials'>;
+	company: Pick<typeof company, 'name' | 'phone' | 'phoneHref' | 'email' | 'address' | 'metro' | 'socials' | 'sales'>;
 	links: { href: string; label: string }[];
 };
 
 export const nav: Nav = {
-	divisions: divisions.map(({ id, path, sign, lead, points, phone, email }) => ({
+	divisions: divisions.map(({ id, path, sign, lead, points, phone, email, messengers }) => ({
 		id,
 		path,
 		sign,
 		lead,
 		points,
 		phone,
-		email
+		email,
+		messengers
 	})),
 	services: services.map((s) => ({
 		path: s.path,
@@ -95,7 +97,8 @@ export const nav: Nav = {
 		email: company.email,
 		address: company.address,
 		metro: company.metro,
-		socials: company.socials
+		socials: company.socials,
+		sales: company.sales
 	},
 	links: companyNav
 };

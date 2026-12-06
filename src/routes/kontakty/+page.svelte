@@ -24,11 +24,22 @@
 				<a class="big nums" href={c.phoneHref}>{c.phone}</a>
 				<a class="link" href="mailto:{c.email}">{c.email}</a>
 			</li>
+			<li>
+				<p class="label">Руководитель отдела продаж</p>
+				<a class="big nums" href={c.sales.phoneHref}>{c.sales.phone}</a>
+			</li>
 			{#each lines as d (d.id)}
 				<li>
 					<a class="sign sign-sm sign-on-light sign-{d.id}" href="/{d.path}">{d.sign}</a>
 					<a class="big nums" href={tel(d.phone ?? '')}>{d.phone}</a>
 					{#if d.email}<a class="link" href="mailto:{d.email}">{d.email}</a>{/if}
+					{#if d.messengers?.length}
+						<p class="messengers">
+							{#each d.messengers as m (m.href)}
+								<a class="link" href={m.href} target="_blank" rel="noopener">{m.label}</a>
+							{/each}
+						</p>
+					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -85,6 +96,19 @@
 		white-space: nowrap;
 	}
 
+	.messengers {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1.5rem;
+		font-weight: 500;
+	}
+
+	.messengers a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+	}
+
 	.office {
 		display: grid;
 		gap: 1rem;
@@ -112,7 +136,7 @@
 
 	@media (min-width: 56rem) {
 		.lines {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 </style>
