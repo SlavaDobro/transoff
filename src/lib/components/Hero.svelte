@@ -135,6 +135,9 @@
 
 <style>
 	.hero {
+		/* левый край текста (как у .wrap) и ширина колонки текста: по ним глобус встаёт справа */
+		--edge: calc(max(0px, (100% - 96rem) / 2) + clamp(1rem, 4vw, 4.5rem));
+		--copy: max(30rem, 7.1 * clamp(2.6rem, 1.4rem + 3.2vw, 4.5rem));
 		position: relative;
 		isolation: isolate;
 		display: grid;
@@ -153,7 +156,8 @@
 		z-index: 1;
 		display: grid;
 		gap: 1.5rem;
-		align-content: end;
+		/* текст стоит на одной оси с центром глобуса */
+		align-content: center;
 		justify-items: start;
 		padding-bottom: clamp(1.5rem, 4vh, 2.75rem);
 		pointer-events: none;
@@ -247,13 +251,14 @@
 		border-color: rgb(255 255 255 / 0.35);
 	}
 
-	/* карта вписывается в этот прямоугольник; сам холст — на весь экран */
+	/* карта вписывается в этот прямоугольник справа от колонки текста; холст с ореолом шире него.
+	   По высоте прямоугольник совпадает с полосой текста, поэтому центр шара и середина текста на одной линии. */
 	.map-area {
 		position: absolute;
-		top: 5rem;
-		bottom: clamp(11rem, 30vh, 16rem);
-		left: 31%;
-		right: -2%;
+		top: 5.5rem;
+		bottom: 6rem;
+		left: calc(var(--edge) + var(--copy) + clamp(2.5rem, 4vw, 5rem));
+		right: 0;
 		pointer-events: none;
 	}
 
