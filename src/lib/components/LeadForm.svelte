@@ -134,6 +134,19 @@
 			? [len, wid, hei].map((v) => v.trim() || '?').join(' × ')
 			: '';
 
+	/** Раздел «Груз» по желанию, поэтому свёрнут: форма короче, а заполненное видно в сводке. */
+	let cargoOpen = $state(false);
+	const cargoSummary = $derived(
+		[
+			cargo.trim(),
+			mass.trim() && `${mass.trim()} т`,
+			dims() && `${dims()} м`,
+			date && (date === today ? 'сегодня' : date === tomorrow ? 'завтра' : date.split('-').reverse().join('.'))
+		]
+			.filter(Boolean)
+			.join(', ')
+	);
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (status === 'sending') return;
@@ -303,10 +316,29 @@
 				</fieldset>
 
 				<!-- Груз -->
-				<fieldset class="part" aria-describedby="lead-cargo-note">
-					<legend class="part-title"><span>Груз</span> <span class="tag">по желанию</span></legend>
+				<fieldset class="part cargo-part" class:open={cargoOpen} aria-describedby="lead-cargo-note">
+					<legend class="part-title">
+						<button
+							class="cargo-toggle"
+							type="button"
+							aria-expanded={cargoOpen}
+							aria-controls="lead-cargo-body"
+							onclick={() => (cargoOpen = !cargoOpen)}
+						>
+							<span class="part-name">Груз</span>
+							<span class="tag">по желанию</span>
+							<span class="toggle-action">
+								{cargoOpen ? 'Свернуть' : knownCount ? 'Изменить' : 'Указать'}
+								<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg>
+							</span>
+						</button>
+					</legend>
 					<p class="note" id="lead-cargo-note">
-						<span>Чем больше знаем о грузе, тем точнее первая ставка.</span>
+						{#if cargoSummary && !cargoOpen}
+							<span class="summary">{cargoSummary}</span>
+						{:else}
+							<span>Чем больше знаем о грузе, тем точнее первая ставка.</span>
+						{/if}
 						<span class="meter">
 							<span class="lamps" aria-hidden="true">
 								{#each known as k (k.id)}<span class="lamp" class:on={k.on}></span>{/each}
@@ -315,6 +347,8 @@
 						</span>
 					</p>
 
+					<div class="cargo-body" id="lead-cargo-body" inert={!cargoOpen}>
+					<div class="cargo-inner">
 					<div class="cell">
 						<label class="lbl" for="lead-cargo">Что везём</label>
 						<input id="lead-cargo" class="field" type="text" name="cargo" autocomplete="off" placeholder="Например, {ex.cargo[1].toLowerCase()}" bind:value={cargo} />
@@ -359,6 +393,8 @@
 					<div class="cell">
 						<label class="lbl" for="lead-details">Подробности</label>
 						<textarea id="lead-details" class="field" name="details" rows="3" placeholder="Боковая погрузка, нужен гидроборт, груз хрупкий, нужны документы" bind:value={details}></textarea>
+					</div>
+					</div>
 					</div>
 				</fieldset>
 
@@ -529,7 +565,8 @@
 		border-top: 1px solid var(--color-line);
 	}
 
-	.part-title > span:first-child {
+	.part-title > span:first-child,
+	.part-name {
 		font-family: var(--font-display);
 		font-size: 1.375rem;
 		font-weight: 450;
@@ -564,6 +601,103 @@
 	.tag-need {
 		color: var(--color-road);
 		background: color-mix(in srgb, var(--color-road) 9%, #fff);
+	}
+
+	/* «Груз»: заголовок раздела сам раскрывает поля */
+	.cargo-toggle {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem 0.75rem;
+		width: 100%;
+		min-height: 2.75rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.cargo-toggle:focus-visible {
+		outline: 2px solid var(--color-road);
+		outline-offset: 4px;
+		border-radius: 0.5rem;
+	}
+
+	.toggle-action {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		margin-left: auto;
+		padding: 0.5rem 0.875rem 0.5rem 1rem;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		font-size: 0.9375rem;
+		font-weight: 550;
+		color: var(--color-ink);
+		transition:
+			border-color 150ms var(--ease-out),
+			background-color 150ms var(--ease-out);
+	}
+
+	.toggle-action svg {
+		width: 1rem;
+		height: 1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: rotate 200ms var(--ease-out);
+	}
+
+	.open .toggle-action svg {
+		rotate: 180deg;
+	}
+
+	@media (hover: hover) {
+		.cargo-toggle:hover .toggle-action {
+			border-color: var(--color-ink);
+		}
+	}
+
+	.summary {
+		font-weight: 550;
+		color: var(--color-ink);
+	}
+
+	/* поля раскрываются по высоте содержимого */
+	.cargo-body {
+		display: grid;
+		grid-template-rows: 0fr;
+		/* без растяжения по строке: свёрнутый блок не оставляет пустую полосу под сводкой */
+		align-self: start;
+		margin-top: -1.25rem;
+		transition:
+			grid-template-rows 300ms var(--ease-out),
+			margin-top 300ms var(--ease-out);
+	}
+
+	.open .cargo-body {
+		grid-template-rows: 1fr;
+		margin-top: 0;
+	}
+
+	.cargo-inner {
+		display: grid;
+		gap: 1.25rem;
+		min-height: 0;
+		overflow: hidden;
+		/* место для кольца фокуса и тени полей внутри обрезки */
+		padding: 3px;
+		margin: -3px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.cargo-body,
+		.toggle-action svg {
+			transition: none;
+		}
 	}
 
 	.note {
