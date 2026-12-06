@@ -23,7 +23,7 @@
 </script>
 
 <div class="clients">
-	<h2 class="title">Нам доверяют свои грузы</h2>
+	<h2 class="title">Среди наших клиентов</h2>
 	<ul>
 		{#each CLIENTS as c (c.id)}
 			<li>
