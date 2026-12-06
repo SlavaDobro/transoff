@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	/*
 	  «Негабарит» как инженерный чертёж.
 	  Первый экран: трал с рамкой допустимого габарита 20 × 4 м (схема сохранена с прежней страницы).
@@ -121,7 +122,7 @@
 					<ul class="also">
 						{#each plain as s (s.path)}
 							<li>
-								<a href="/{s.path}">
+								<a href={url(`/${s.path}`)}>
 									<span class="tab-title">{s.title}</span>
 									<span class="tab-note">{s.note}</span>
 								</a>
@@ -146,7 +147,7 @@
 						</div>
 						<div class="panel-foot">
 							<h3 class="display">{s.title}</h3>
-							<a class="btn btn-light" href="/{s.path}">Подробнее об услуге</a>
+							<a class="btn btn-light" href={url(`/${s.path}`)}>Подробнее об услуге</a>
 						</div>
 					</div>
 				{/each}

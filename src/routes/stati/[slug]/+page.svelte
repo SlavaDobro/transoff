@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base, url } from '#lib/url.ts';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { nbsp } from '#lib/format.ts';
@@ -6,6 +7,8 @@
 
 	let { data }: PageProps = $props();
 	const a = $derived(data.article);
+	// ссылки между статьями в тексте ведут от корня сайта, в подпапке к ним добавляется её путь
+	const html = $derived(base ? a.html.replace(/href="(\/[^"]*)"/g, (_, href: string) => `href="${url(href)}"`) : a.html);
 
 	const jsonLd = $derived(
 		JSON.stringify({
@@ -43,7 +46,7 @@
 
 	<article class="prose">
 		<!-- HTML статьи очищен скриптом импорта: только текстовая разметка с нашего же сайта -->
-		{@html a.html}
+		{@html html}
 	</article>
 </div>
 
@@ -54,7 +57,7 @@
 			<ul>
 				{#each data.related as item (item.slug)}
 					<li>
-						<a href="/stati/{item.slug}">
+						<a href={url(`/stati/${item.slug}`)}>
 							<span class="n">{item.category}</span>
 							<span class="t">{nbsp(item.title)}</span>
 						</a>

@@ -13,6 +13,10 @@ npm run dev
 
 Проверка типов: `npm run check`. Сборка: `npm run build`, затем `node build`.
 
+## Демо на GitHub Pages
+
+Каждый пуш в `main` собирает статичную копию сайта и выкладывает её на https://slavadobro.github.io/transoff/ (`.github/workflows/pages.yml`). Сборка идёт с `BASE_PATH=/transoff` и `DEMO=1`: все ссылки получают подпапку, форма вместо отправки заявки просит позвонить, страницы закрыты от поисковиков (`noindex`). Для боевого сервера эти переменные не задаются.
+
 ## Docker
 
 ```sh

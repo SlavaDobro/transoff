@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Sections from '#lib/components/Sections.svelte';
 	import Faq from '#lib/components/Faq.svelte';
@@ -58,7 +59,7 @@
 		<ul>
 			{#each data.siblings as item (item.path)}
 				<li>
-					<a href="/{item.path}">
+					<a href={url(`/${item.path}`)}>
 						<span class="t">{item.title}</span>
 						<span class="n">{nbsp(item.note)}</span>
 					</a>

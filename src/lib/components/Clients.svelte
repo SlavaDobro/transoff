@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	/*
 	  «Нам доверяют свои грузы»: логотипы клиентов с transoff.ru.
 	  Все приведены к одному виду: белый знак на прозрачном фоне (static/clients, webp).
@@ -28,7 +29,7 @@
 		{#each CLIENTS as c (c.id)}
 			<li>
 				<img
-					src="/clients/{c.id}.webp"
+					src={url(`/clients/${c.id}.webp`)}
 					alt={c.name}
 					width={c.w}
 					height={c.h}

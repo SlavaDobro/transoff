@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { route, url } from '#lib/url.ts';
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { Nav } from '#lib/content/site.ts';
 
 	const nav = $derived(page.data.nav as Nav);
-	const path = $derived(page.url.pathname);
+	const path = $derived(route(page.url.pathname));
 
 	let megaOpen = $state(false);
 	let scrolled = $state(false);
@@ -59,7 +60,7 @@
 
 <header class="header on-dark" class:solid={scrolled || megaOpen}>
 	<div class="wrap bar">
-		<a class="logo" href="/" aria-label="TRANSOFF, на главную">
+		<a class="logo" href={url('/')} aria-label="TRANSOFF, на главную">
 			<span class="mark" aria-hidden="true">T</span>
 			<span class="word">TRANSOFF</span>
 		</a>
@@ -76,7 +77,7 @@
 			<ul class="divisions">
 				{#each nav.divisions as d (d.id)}
 					<li>
-						<a href="/{d.path}" aria-current={isCurrent('/' + d.path) ? 'page' : undefined}>
+						<a href={url(`/${d.path}`)} aria-current={isCurrent('/' + d.path) ? 'page' : undefined}>
 							<span class="swatch swatch-{d.id}" aria-hidden="true"></span>
 							{d.sign}
 						</a>
@@ -89,12 +90,12 @@
 					{#each nav.divisions as d (d.id)}
 						{@const list = nav.services.filter((s) => s.division === d.id)}
 						<section aria-label={d.sign}>
-							<a class="sign sign-{d.id}" href="/{d.path}" tabindex={megaOpen ? 0 : -1}>{d.sign}</a>
+							<a class="sign sign-{d.id}" href={url(`/${d.path}`)} tabindex={megaOpen ? 0 : -1}>{d.sign}</a>
 							{#if list.length}
 								<ul>
 									{#each list as s (s.path)}
 										<li>
-											<a href="/{s.path}" tabindex={megaOpen ? 0 : -1} aria-current={path === '/' + s.path ? 'page' : undefined}>
+											<a href={url(`/${s.path}`)} tabindex={megaOpen ? 0 : -1} aria-current={path === '/' + s.path ? 'page' : undefined}>
 												<span class="t">{s.title}</span>
 												<span class="n">{s.note}</span>
 											</a>
@@ -116,7 +117,7 @@
 
 		<ul class="secondary">
 			{#each nav.links.filter((l) => l.href !== '/vakansii') as link (link.href)}
-				<li><a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>{link.label}</a></li>
+				<li><a href={url(link.href)} aria-current={isCurrent(link.href) ? 'page' : undefined}>{link.label}</a></li>
 			{/each}
 		</ul>
 
@@ -132,7 +133,7 @@
 
 <dialog bind:this={dialog} class="menu on-dark" aria-label="Меню сайта">
 	<div class="menu-bar wrap">
-		<a class="logo" href="/" aria-label="TRANSOFF, на главную">
+		<a class="logo" href={url('/')} aria-label="TRANSOFF, на главную">
 			<span class="mark" aria-hidden="true">T</span>
 			<span class="word">TRANSOFF</span>
 		</a>
@@ -143,11 +144,11 @@
 		{#each nav.divisions as d (d.id)}
 			{@const list = nav.services.filter((s) => s.division === d.id)}
 			<section>
-				<a class="sign sign-lg sign-{d.id}" href="/{d.path}">{d.sign}</a>
+				<a class="sign sign-lg sign-{d.id}" href={url(`/${d.path}`)}>{d.sign}</a>
 				{#if list.length}
 					<ul>
 						{#each list as s (s.path)}
-							<li><a href="/{s.path}">{s.title}</a></li>
+							<li><a href={url(`/${s.path}`)}>{s.title}</a></li>
 						{/each}
 					</ul>
 				{/if}
@@ -156,7 +157,7 @@
 
 		<ul class="menu-links">
 			{#each nav.links as link (link.href)}
-				<li><a href={link.href}>{link.label}</a></li>
+				<li><a href={url(link.href)}>{link.label}</a></li>
 			{/each}
 		</ul>
 

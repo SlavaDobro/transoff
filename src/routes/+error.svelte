@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	import { page } from '$app/state';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import type { Nav } from '#lib/content/site.ts';
@@ -15,7 +16,7 @@
 		: 'Обновите страницу. Если не поможет, позвоните нам.'}
 >
 	<div class="actions">
-		<a class="btn btn-light" href="/">На главную</a>
+		<a class="btn btn-light" href={url('/')}>На главную</a>
 		{#if page.status !== 404 && company}
 			<a class="phone nums" href={company.phoneHref}>{company.phone}</a>
 		{/if}

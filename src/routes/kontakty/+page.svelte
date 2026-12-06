@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	/*
 	  Контакты: страница одного жеста.
 	  Первый экран — сам номер общей линии, крупно, как вывеска; цифры зажигаются по очереди,
@@ -162,7 +163,7 @@
 				<li class="row">
 					<div class="who">
 						{#if row.sign}
-							<a class="sign sign-on-light sign-{row.sign.id}" href={row.sign.href}>{row.sign.label}</a>
+							<a class="sign sign-on-light sign-{row.sign.id}" href={url(row.sign.href)}>{row.sign.label}</a>
 						{:else}
 							<span class="who-title display">{row.title}</span>
 						{/if}

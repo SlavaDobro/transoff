@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	import HeroGlobe from './HeroGlobe.svelte';
 	import type { DivisionId } from '#lib/content/types.ts';
 
@@ -80,7 +81,7 @@
 
 		<div class="actions">
 			<a class="btn btn-light" href="#raschet">Рассчитать перевозку</a>
-			<a class="btn btn-ghost" href={active.href}>{active.link}</a>
+			<a class="btn btn-ghost" href={url(active.href)}>{active.link}</a>
 		</div>
 	</div>
 

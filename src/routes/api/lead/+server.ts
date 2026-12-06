@@ -16,6 +16,9 @@ const CONTACT: Record<string, string> = { call: 'звонок', whatsapp: 'Whats
 const clean = (value: unknown, max = 300) =>
 	typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
+/** Заявки принимает только живой сервер. */
+export const prerender = false;
+
 export const POST: RequestHandler = async ({ request }) => {
 	let body: Record<string, unknown>;
 	try {

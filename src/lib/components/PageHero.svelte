@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	import type { Snippet } from 'svelte';
 	import type { DivisionId } from '#lib/content/types.ts';
 	import { nbsp } from '#lib/format.ts';
@@ -23,9 +24,9 @@
 		{#if crumbs.length}
 			<nav class="crumbs" aria-label="Хлебные крошки">
 				<ol>
-					<li><a href="/">Главная</a></li>
+					<li><a href={url('/')}>Главная</a></li>
 					{#each crumbs as crumb (crumb.href)}
-						<li><a href={crumb.href}>{crumb.label}</a></li>
+						<li><a href={url(crumb.href)}>{crumb.label}</a></li>
 					{/each}
 				</ol>
 			</nav>
@@ -35,7 +36,7 @@
 			<div class="main">
 				{#if sign}
 					{#if sign.href}
-						<a class="sign sign-{sign.id}" href={sign.href}>{sign.label}</a>
+						<a class="sign sign-{sign.id}" href={url(sign.href)}>{sign.label}</a>
 					{:else}
 						<span class="sign sign-{sign.id}">{sign.label}</span>
 					{/if}

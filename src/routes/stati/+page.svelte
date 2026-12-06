@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { nbsp } from '#lib/format.ts';
@@ -34,7 +35,7 @@
 		<ul>
 			{#each shown as article (article.slug)}
 				<li>
-					<a href="/stati/{article.slug}">
+					<a href={url(`/stati/${article.slug}`)}>
 						<span class="meta">{article.category}, <time datetime={article.date}>{article.dateLabel}</time></span>
 						<div class="body">
 							<h2>{nbsp(article.title)}</h2>

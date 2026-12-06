@@ -1,13 +1,15 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { route } from '#lib/url.ts';
 
 	let { title, description }: { title: string; description: string } = $props();
 
-	const url = $derived('https://transoff.ru' + page.url.pathname.replace(/\/$/, ''));
+	const url = $derived('https://transoff.ru' + route(page.url.pathname).replace(/\/$/, ''));
 </script>
 
 <svelte:head>
 	<title>{title}</title>
+	{#if __DEMO__}<meta name="robots" content="noindex, nofollow" />{/if}
 	<meta name="description" content={description} />
 	<link rel="canonical" href={url || 'https://transoff.ru/'} />
 	<meta property="og:type" content="website" />

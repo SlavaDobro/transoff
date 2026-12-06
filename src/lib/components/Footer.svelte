@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	import { page } from '$app/state';
 	import type { Nav } from '#lib/content/site.ts';
 	import { tel } from '#lib/format.ts';
@@ -11,7 +12,7 @@
 	<div class="wrap">
 		<div class="top">
 			<div class="brand">
-				<a class="logo" href="/" aria-label="TRANSOFF, на главную"><span class="mark" aria-hidden="true">T</span>TRANSOFF</a>
+				<a class="logo" href={url('/')} aria-label="TRANSOFF, на главную"><span class="mark" aria-hidden="true">T</span>TRANSOFF</a>
 				<p>Транспортно-логистическая компания для юридических лиц. Перевозки по России и СНГ.</p>
 				<a class="phone nums" href={nav.company.phoneHref}>{nav.company.phone}</a>
 				<a class="link" href="mailto:{nav.company.email}">{nav.company.email}</a>
@@ -21,10 +22,10 @@
 				{#each nav.divisions as d (d.id)}
 					{@const list = nav.services.filter((s) => s.division === d.id)}
 					<div class="column">
-						<a class="sign sign-sm sign-{d.id}" href="/{d.path}">{d.sign}</a>
+						<a class="sign sign-sm sign-{d.id}" href={url(`/${d.path}`)}>{d.sign}</a>
 						<ul>
 							{#each list as s (s.path)}
-								<li><a href="/{s.path}">{s.title}</a></li>
+								<li><a href={url(`/${s.path}`)}>{s.title}</a></li>
 							{/each}
 							{#if d.phone}
 								<li class="direct">
@@ -39,7 +40,7 @@
 					<p class="column-title">Компания</p>
 					<ul>
 						{#each nav.links as link (link.href)}
-							<li><a href={link.href}>{link.label}</a></li>
+							<li><a href={url(link.href)}>{link.label}</a></li>
 						{/each}
 						{#each nav.company.socials as social (social.href)}
 							<li><a href={social.href} target="_blank" rel="noopener">{social.label}</a></li>
@@ -52,7 +53,7 @@
 		<div class="bottom">
 			<p>© {year} Трансофф</p>
 			<p>{nav.company.address}, {nav.company.metro}</p>
-			<a class="link" href="/politika">Политика конфиденциальности</a>
+			<a class="link" href={url('/politika')}>Политика конфиденциальности</a>
 			<p class="credit">Рельеф на карте: SRTM, GMTED, ETOPO1 (Terrain Tiles, AWS Open Data)</p>
 		</div>
 	</div>

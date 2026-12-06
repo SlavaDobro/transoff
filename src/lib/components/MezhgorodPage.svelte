@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	/*
 	  «Межгород» как ночная трасса.
 	  Первый экран: расстояния от Москвы огнями дороги, длина строки честно по километрам.
@@ -166,7 +167,7 @@
 						<div class="panel-text">
 							<h3 class="display">{f.title}</h3>
 							<p>{nbsp(f.text)}</p>
-							<a class="link more" href="/{f.path}">Подробнее: {f.title.toLowerCase()}</a>
+							<a class="link more" href={url(`/${f.path}`)}>Подробнее: {f.title.toLowerCase()}</a>
 						</div>
 						{#if f.facts.length || f.price}
 						<dl class="facts nums">

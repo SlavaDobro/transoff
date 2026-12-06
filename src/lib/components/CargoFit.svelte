@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import Vehicle from './Vehicle.svelte';
@@ -151,7 +152,7 @@
 
 			<div class="actions">
 				<a class="btn btn-primary" href="#raschet" onclick={toForm}>Рассчитать с этими параметрами</a>
-				<a class="link" href={result.href}>{result.link}</a>
+				<a class="link" href={url(result.href)}>{result.link}</a>
 			</div>
 		</div>
 	</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -81,17 +82,17 @@
 			{@const list = data.nav.services.filter((s) => s.division === d.id)}
 			<article class="direction">
 				<div class="direction-text">
-					<a class="sign sign-lg sign-on-light sign-{d.id}" href="/{d.path}">{d.sign}</a>
+					<a class="sign sign-lg sign-on-light sign-{d.id}" href={url(`/${d.path}`)}>{d.sign}</a>
 					<h3 class="display h-block">{row.title}</h3>
 					<p>{nbsp(d.lead)}</p>
 					{#if list.length}
 						<ul class="service-links">
 							{#each list as s (s.path)}
-								<li><a class="link" href="/{s.path}">{s.title}</a></li>
+								<li><a class="link" href={url(`/${s.path}`)}>{s.title}</a></li>
 							{/each}
 						</ul>
 					{:else}
-						<a class="link" href="/{d.path}">Подробнее о направлении</a>
+						<a class="link" href={url(`/${d.path}`)}>Подробнее о направлении</a>
 					{/if}
 				</div>
 				<div class="road" aria-hidden="true">
@@ -148,12 +149,12 @@
 	<div class="wrap">
 		<header class="journal-head">
 			<h2 class="display h-section">Статьи о перевозках</h2>
-			<a class="link" href="/stati">Все статьи</a>
+			<a class="link" href={url('/stati')}>Все статьи</a>
 		</header>
 		<ul class="article-list">
 			{#each data.articles as article (article.slug)}
 				<li>
-					<a href="/stati/{article.slug}">
+					<a href={url(`/stati/${article.slug}`)}>
 						<span class="meta">{article.category}, <time datetime={article.date}>{article.dateLabel}</time></span>
 						<h3>{nbsp(article.title)}</h3>
 					</a>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	import { onMount } from 'svelte';
 	import data from '#lib/map/globe.json';
 	import HeroMap from './HeroMap.svelte';
@@ -333,7 +334,7 @@
 	onMount(() => {
 		reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (!canvas) return;
-		gl = createGlobe(canvas, '/map/globe-base.webp', '/map/globe-ru.webp');
+		gl = createGlobe(canvas, url('/map/globe-base.webp'), url('/map/globe-ru.webp'));
 		if (!gl) {
 			failed = true;
 			return;
@@ -371,8 +372,8 @@
 </script>
 
 <svelte:head>
-	<link rel="preload" as="image" href="/map/globe-ru.webp" fetchpriority="high" />
-	<link rel="preload" as="image" href="/map/globe-base.webp" />
+	<link rel="preload" as="image" href={url('/map/globe-ru.webp')} fetchpriority="high" />
+	<link rel="preload" as="image" href={url('/map/globe-base.webp')} />
 </svelte:head>
 
 {#if failed}

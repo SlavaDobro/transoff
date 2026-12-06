@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { url } from '#lib/url.ts';
 	import relief from '#lib/map/relief.json';
 	import type { DivisionId } from '#lib/content/types.ts';
 
@@ -121,7 +122,7 @@
 		<div class="cam" style:--k={cam.k} style:--tx="{cam.tx}px" style:--ty="{cam.ty}px">
 			<img
 				class="relief"
-				src="/map/russia-1400.webp"
+				src={url('/map/russia-1400.webp')}
 				srcset="/map/russia-800.webp 800w, /map/russia-1400.webp 1400w, /map/russia-2400.webp 2400w"
 				sizes="(min-width: 64rem) 70vw, 100vw"
 				width={VW}

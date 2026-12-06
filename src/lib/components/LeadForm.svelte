@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { route, url } from '#lib/url.ts';
 	/*
 	  Заявка на расчёт как путевой лист из трёх частей:
 	  «Маршрут» (обязательно) — откуда и куда на линии маршрута, как шаги на сайте;
@@ -19,7 +20,7 @@
 
 	/** Направление по адресу страницы: на странице негабарита оно уже выбрано. */
 	const pageDivision = $derived(
-		(divisions.find((d) => page.url.pathname.startsWith('/' + d.path))?.id ?? '') as DivisionId | ''
+		(divisions.find((d) => route(page.url.pathname).startsWith('/' + d.path))?.id ?? '') as DivisionId | ''
 	);
 
 	/** Подсказки в полях и частые грузы под направление. */
@@ -144,9 +145,15 @@
 			document.getElementById(`lead-${first}`)?.focus();
 			return;
 		}
+		// в демо-копии на GitHub Pages нет сервера, заявку принять некому
+		if (__DEMO__) {
+			status = 'error';
+			formError = 'Это демонстрационная версия сайта, заявки с неё не отправляются. Позвоните нам:';
+			return;
+		}
 		status = 'sending';
 		try {
-			const response = await fetch('/api/lead', {
+			const response = await fetch(url('/api/lead'), {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({
@@ -164,7 +171,7 @@
 					contact,
 					consent,
 					website,
-					page: page.url.pathname
+					page: route(page.url.pathname)
 				})
 			});
 			if (!response.ok) throw new Error(String(response.status));
@@ -410,7 +417,7 @@
 					<div class="consent">
 						<label class="consent-label" for="lead-consent">
 							<input id="lead-consent" type="checkbox" required bind:checked={consent} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? 'lead-consent-error' : undefined} />
-							<span>Даю согласие на обработку персональных данных и принимаю <a class="link" href="/politika">политику конфиденциальности</a></span>
+							<span>Даю согласие на обработку персональных данных и принимаю <a class="link" href={url('/politika')}>политику конфиденциальности</a></span>
 						</label>
 						{#if errors.consent}<span class="error" id="lead-consent-error">{errors.consent}</span>{/if}
 					</div>
