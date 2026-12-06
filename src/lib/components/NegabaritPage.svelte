@@ -175,23 +175,26 @@
 </section>
 
 <!-- рамка габарита -->
+{#snippet gaugeLimits()}
+	<dl class="limits nums">
+		{#each limits as l (l.label)}
+			<div>
+				<dt>{l.label} в габарите</dt>
+				<dd class="display"><small>до</small>{l.value}<span>{l.unit}</span></dd>
+			</div>
+		{/each}
+	</dl>
+{/snippet}
+
 <section class="frame" aria-labelledby="gauge-title">
 	<div class="wrap">
 		<header class="head">
 			<h2 class="display h-section" id="gauge-title">{compare.title}</h2>
-			{#if compare.intro}<p>{nbsp(compare.intro)}</p>{/if}
+			<!-- без вводного текста три нормы встают в строку заголовка -->
+			{#if compare.intro}<p>{nbsp(compare.intro)}</p>{:else if limits.length}{@render gaugeLimits()}{/if}
 		</header>
 
-		{#if limits.length}
-			<dl class="limits nums">
-				{#each limits as l (l.label)}
-					<div>
-						<dt>{l.label} в габарите</dt>
-						<dd class="display"><small>до</small>{l.value}<span>{l.unit}</span></dd>
-					</div>
-				{/each}
-			</dl>
-		{/if}
+		{#if compare.intro && limits.length}{@render gaugeLimits()}{/if}
 
 		<div class="versus">
 			<div class="side ok">
@@ -376,6 +379,10 @@
 		max-width: 40rem;
 		font-size: 1.0625rem;
 		color: var(--color-body);
+	}
+
+	.head .limits {
+		margin: 0.75rem 0 0;
 	}
 
 	.on-dark .head p {
@@ -1065,6 +1072,14 @@
 			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 			align-items: end;
 			column-gap: 3rem;
+		}
+
+		.head .limits {
+			margin-top: 0;
+		}
+
+		.head .limits dd {
+			font-size: clamp(3rem, 1rem + 3.5vw, 4.75rem);
 		}
 
 		.sheet {

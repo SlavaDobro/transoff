@@ -60,14 +60,17 @@
 
 <section class="fit-section" id="podbor">
 	<div class="wrap">
-		<header class="section-head">
-			<h2 class="display h-section">Какая машина нужна под ваш груз</h2>
-			<p class="lead">
-				Введите массу и размеры. Покажем подходящий транспорт и подскажем, потребуется ли
-				разрешение на негабарит.
-			</p>
-		</header>
-		<CargoFit />
+		<CargoFit>
+			{#snippet head()}
+				<header class="section-head">
+					<h2 class="display h-section">Какая машина нужна под ваш груз</h2>
+					<p class="lead">
+						Введите массу и размеры. Покажем подходящий транспорт и подскажем, потребуется ли
+						разрешение на негабарит.
+					</p>
+				</header>
+			{/snippet}
+		</CargoFit>
 	</div>
 </section>
 

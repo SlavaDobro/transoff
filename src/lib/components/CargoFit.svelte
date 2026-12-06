@@ -3,11 +3,16 @@
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import Vehicle from './Vehicle.svelte';
+	import FitScale from './FitScale.svelte';
+	import type { Snippet } from 'svelte';
 	import { pickVehicle } from '#lib/fit.ts';
 	import { ru } from '#lib/vehicles.ts';
 	import { draft } from '#lib/lead.svelte.ts';
 	import { page } from '$app/state';
 	import type { Nav } from '#lib/content/site.ts';
+
+	/** Заголовок раздела: встаёт в одну строку со шкалой массы. */
+	let { head }: { head?: Snippet } = $props();
 
 	const presets = [
 		{ label: '4 паллеты', mass: 1.2, l: 2.4, w: 1.6, h: 1.5 },
@@ -70,6 +75,13 @@
 		draft.dims = `${ru(input.l)} × ${ru(input.w)} × ${ru(input.h)}`;
 	}
 </script>
+
+{#if head}
+	<div class="top">
+		{@render head()}
+		<FitScale mass={input.mass} />
+	</div>
+{/if}
 
 <div class="fit">
 	<form class="inputs" onsubmit={(e) => e.preventDefault()}>
@@ -159,6 +171,16 @@
 </div>
 
 <style>
+	.top {
+		display: grid;
+		gap: 1.75rem;
+		margin-bottom: clamp(1.75rem, 1rem + 2vw, 2.75rem);
+	}
+
+	.top > :global(header) {
+		margin-bottom: 0;
+	}
+
 	.fit {
 		display: grid;
 		gap: 2rem;
@@ -362,6 +384,19 @@
 		align-items: center;
 		gap: 0.875rem 1.5rem;
 		margin-top: 0.25rem;
+	}
+
+	.top > :global(figure) {
+		max-width: 44rem;
+	}
+
+	/* шкала встаёт справа от заголовка, когда обоим хватает места */
+	@media (min-width: 80rem) {
+		.top {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 44rem);
+			align-items: end;
+			column-gap: 4rem;
+		}
 	}
 
 	@media (min-width: 64rem) {

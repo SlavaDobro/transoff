@@ -122,31 +122,36 @@
 </PageHero>
 
 <!-- машины в одном масштабе -->
+{#snippet fleetTabs()}
+	<div class="tabs" role="tablist" aria-label="Транспорт">
+		{#each fleet as f, i (f.path)}
+			<button
+				bind:this={tabEls[i]}
+				type="button"
+				role="tab"
+				id="tab-{i}"
+				class="tab"
+				aria-selected={active === i}
+				aria-controls="panel-{i}"
+				tabindex={active === i ? 0 : -1}
+				onclick={() => (active = i)}
+				onkeydown={onKey}
+			>
+				{f.title}
+			</button>
+		{/each}
+	</div>
+{/snippet}
+
 <section class="fleet" aria-labelledby="fleet-title">
 	<div class="wrap">
 		<header class="head">
 			<h2 class="display h-section" id="fleet-title">{choose.title}</h2>
-			{#if choose.intro}<p>{nbsp(choose.intro)}</p>{/if}
+			<!-- без вводного текста вкладки встают в строку заголовка, чтобы справа не оставалось пустоты -->
+			{#if choose.intro}<p>{nbsp(choose.intro)}</p>{:else}{@render fleetTabs()}{/if}
 		</header>
 
-		<div class="tabs" role="tablist" aria-label="Транспорт">
-			{#each fleet as f, i (f.path)}
-				<button
-					bind:this={tabEls[i]}
-					type="button"
-					role="tab"
-					id="tab-{i}"
-					class="tab"
-					aria-selected={active === i}
-					aria-controls="panel-{i}"
-					tabindex={active === i ? 0 : -1}
-					onclick={() => (active = i)}
-					onkeydown={onKey}
-				>
-					{f.title}
-				</button>
-			{/each}
-		</div>
+		{#if choose.intro}{@render fleetTabs()}{/if}
 
 		<div class="stage">
 			{#each fleet as f, i (f.path)}
@@ -977,6 +982,20 @@
 			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 			align-items: end;
 			column-gap: 3rem;
+		}
+
+		/* вкладки в строке заголовка только на широком экране, иначе они не помещаются */
+		.head .tabs {
+			grid-column: 1 / -1;
+			margin-top: 0.75rem;
+		}
+	}
+
+	@media (min-width: 80rem) {
+		.head .tabs {
+			grid-column: auto;
+			justify-self: end;
+			margin-top: 0;
 		}
 
 		.panel-info {
