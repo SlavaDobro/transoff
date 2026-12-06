@@ -84,7 +84,7 @@
 
 	.toc p {
 		margin-bottom: 0.6rem;
-		font-weight: 650;
+		font-weight: 550;
 	}
 
 	.toc ol {
@@ -148,13 +148,13 @@
 	}
 
 	.related .t {
-		font-weight: 650;
+		font-weight: 550;
 		line-height: 1.35;
 	}
 
 	@media (hover: hover) {
 		.related a:hover {
-			background: #f6fafd;
+			background: var(--color-paper);
 		}
 	}
 

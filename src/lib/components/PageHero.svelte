@@ -51,11 +51,25 @@
 
 <style>
 	.page-hero {
-		padding-block: 6.5rem clamp(2.5rem, 6vw, 5rem);
+		position: relative;
+		isolation: isolate;
+		padding-block: 7rem clamp(3rem, 6vw, 5rem);
 		background:
-			radial-gradient(90% 120% at 100% 0%, #0a3a5f 0%, transparent 65%),
+			radial-gradient(70% 110% at 92% 0%, #173aa3 0%, #0c215f 45%, transparent 80%),
 			var(--color-night);
 		color: #fff;
+		overflow: hidden;
+	}
+
+	/* сетка огней уходит в темноту к тексту */
+	.page-hero::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		background-image: radial-gradient(circle, rgb(127 176 255 / 0.42) 1.1px, transparent 1.7px);
+		background-size: 12px 12px;
+		mask-image: radial-gradient(55% 80% at 88% 20%, #000 0%, transparent 100%);
 	}
 
 	.crumbs ol {
@@ -103,7 +117,7 @@
 
 	.lead {
 		max-width: 38rem;
-		color: #dbe8f2;
+		color: var(--color-mist);
 	}
 
 	.aside {

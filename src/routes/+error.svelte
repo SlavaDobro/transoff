@@ -35,7 +35,7 @@
 		align-items: center;
 		min-height: 2.75rem;
 		font-family: var(--font-display);
-		font-weight: 620;
+		font-weight: 350;
 		font-size: 2rem;
 		line-height: 1;
 	}

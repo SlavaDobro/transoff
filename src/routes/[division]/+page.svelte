@@ -75,7 +75,7 @@
 	.points li {
 		padding-block: 0.9rem;
 		border-bottom: 1px solid rgb(255 255 255 / 0.2);
-		color: #dbe8f2;
+		color: var(--color-mist);
 	}
 
 	.hero-actions {
@@ -91,7 +91,7 @@
 		align-items: center;
 		min-height: 2.75rem;
 		font-family: var(--font-display);
-		font-weight: 620;
+		font-weight: 350;
 		font-size: 2rem;
 		line-height: 1;
 	}
@@ -127,7 +127,7 @@
 	}
 
 	.service-text p {
-		color: #2c4254;
+		color: var(--color-body);
 		max-width: 30rem;
 	}
 
@@ -145,7 +145,7 @@
 	}
 
 	.service-text dd {
-		font-weight: 650;
+		font-weight: 550;
 	}
 
 	.service-rig {

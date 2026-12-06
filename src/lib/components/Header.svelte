@@ -59,7 +59,7 @@
 
 <header class="header on-dark" class:solid={scrolled || megaOpen}>
 	<div class="wrap bar">
-		<a class="logo" href="/" aria-label="Трансофф, на главную">
+		<a class="logo" href="/" aria-label="TRANSOFF, на главную">
 			<span class="mark" aria-hidden="true">T</span>
 			<span class="word">TRANSOFF</span>
 		</a>
@@ -132,7 +132,7 @@
 
 <dialog bind:this={dialog} class="menu on-dark" aria-label="Меню сайта">
 	<div class="menu-bar wrap">
-		<a class="logo" href="/" aria-label="Трансофф, на главную">
+		<a class="logo" href="/" aria-label="TRANSOFF, на главную">
 			<span class="mark" aria-hidden="true">T</span>
 			<span class="word">TRANSOFF</span>
 		</a>
@@ -177,8 +177,9 @@
 	}
 
 	.header.solid {
-		background: color-mix(in srgb, var(--color-night) 94%, transparent);
-		backdrop-filter: blur(10px);
+		background: color-mix(in srgb, var(--color-night) 82%, transparent);
+		backdrop-filter: blur(14px) saturate(1.4);
+		box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.08);
 	}
 
 	.bar {
@@ -194,22 +195,22 @@
 		gap: 0.6rem;
 		margin-right: auto;
 		font-family: var(--font-display);
-		font-weight: 720;
-		font-size: 1.75rem;
+		font-weight: 500;
+		font-size: 1.125rem;
 		line-height: 1;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.14em;
 	}
 
 	.mark {
 		display: grid;
 		place-items: center;
-		width: 2rem;
-		height: 2rem;
-		border-radius: 0.3rem;
+		width: 2.125rem;
+		height: 2.125rem;
+		border-radius: 0.45rem;
 		background: #fff;
 		color: var(--color-navy);
-		font-weight: 800;
-		font-size: 1.6rem;
+		font-weight: 500;
+		font-size: 1.375rem;
 		letter-spacing: 0;
 	}
 
@@ -232,15 +233,18 @@
 		align-items: center;
 		gap: 0.5rem;
 		min-height: 2.75rem;
-		padding: 0 0.6rem;
-		border-radius: 0.375rem;
+		padding: 0 0.85rem;
+		border-radius: 999px;
 		font-size: 0.9375rem;
-		font-weight: 550;
+		font-weight: 450;
+		white-space: nowrap;
+		color: var(--color-mist);
 		transition: background-color 150ms var(--ease-out);
 	}
 
 	.divisions a {
-		font-weight: 650;
+		font-weight: 500;
+		color: #fff;
 	}
 
 	.divisions a[aria-current='page'],
@@ -255,22 +259,23 @@
 		}
 	}
 
+	/* огонёк направления, как точка на карте */
 	.swatch {
-		width: 0.75rem;
-		height: 0.75rem;
-		border-radius: 2px;
-		background: var(--color-road);
-		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9);
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 50%;
+		background: #5f8bff;
+		box-shadow: 0 0 0.5rem #5f8bff;
 	}
 
 	.swatch-negabarit {
 		background: var(--color-beacon);
-		box-shadow: none;
+		box-shadow: 0 0 0.5rem var(--color-beacon);
 	}
 
 	.swatch-gorod {
 		background: #fff;
-		box-shadow: none;
+		box-shadow: 0 0 0.5rem rgb(255 255 255 / 0.8);
 	}
 
 	.secondary {
@@ -279,7 +284,7 @@
 
 	.phone {
 		display: none;
-		font-weight: 650;
+		font-weight: 450;
 		white-space: nowrap;
 	}
 
@@ -296,9 +301,9 @@
 		gap: 0.6rem;
 		min-height: 2.75rem;
 		padding: 0 0.9rem;
-		border: 1px solid rgb(255 255 255 / 0.45);
-		border-radius: 0.5rem;
-		font-weight: 600;
+		border: 1px solid rgb(255 255 255 / 0.35);
+		border-radius: 999px;
+		font-weight: 500;
 		font-size: 0.9375rem;
 	}
 
@@ -312,9 +317,11 @@
 	.mega {
 		position: absolute;
 		inset: 100% 0 auto 0;
-		background: var(--color-night);
-		border-top: 1px solid rgb(255 255 255 / 0.12);
-		box-shadow: 0 2rem 3rem -1rem rgb(2 14 26 / 0.6);
+		background:
+			radial-gradient(60% 140% at 85% 0%, rgb(23 58 163 / 0.55), transparent 70%),
+			var(--color-night);
+		border-top: 1px solid rgb(255 255 255 / 0.1);
+		box-shadow: 0 2rem 3rem -1rem rgb(3 8 30 / 0.7);
 		opacity: 0;
 		visibility: hidden;
 		translate: 0 -4px;
@@ -332,6 +339,12 @@
 			opacity 200ms var(--ease-out),
 			translate 200ms var(--ease-out),
 			visibility 0s;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.mega {
+			translate: none;
+		}
 	}
 
 	.mega-grid {
@@ -359,7 +372,7 @@
 		gap: 0.1rem;
 		padding: 0.55rem 0.75rem;
 		margin-inline: -0.75rem;
-		border-radius: 0.375rem;
+		border-radius: 0.75rem;
 		transition: background-color 150ms var(--ease-out);
 	}
 
@@ -374,7 +387,7 @@
 	}
 
 	.mega .t {
-		font-weight: 600;
+		font-weight: 500;
 	}
 
 	.mega .n,
@@ -450,7 +463,7 @@
 		align-items: center;
 		min-height: 2.75rem;
 		font-size: 1.0625rem;
-		color: #dbe8f2;
+		color: var(--color-mist);
 	}
 
 	.menu-links {
@@ -464,7 +477,7 @@
 		display: flex;
 		align-items: center;
 		min-height: 2.75rem;
-		font-weight: 600;
+		font-weight: 500;
 	}
 
 	.menu-contact {
@@ -474,9 +487,10 @@
 
 	.menu-phone {
 		font-family: var(--font-display);
-		font-weight: 620;
-		font-size: 2.5rem;
+		font-weight: 330;
+		font-size: 2.25rem;
 		line-height: 1;
+		letter-spacing: -0.02em;
 	}
 
 	@media (min-width: 40rem) {

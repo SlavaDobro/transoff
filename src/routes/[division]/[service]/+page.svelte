@@ -82,7 +82,7 @@
 		align-items: center;
 		min-height: 2.75rem;
 		font-family: var(--font-display);
-		font-weight: 620;
+		font-weight: 350;
 		font-size: 2rem;
 		line-height: 1;
 	}
@@ -115,7 +115,7 @@
 	}
 
 	.spec-card dd {
-		font-weight: 650;
+		font-weight: 550;
 		text-align: right;
 	}
 
@@ -150,7 +150,7 @@
 	}
 
 	.siblings .t {
-		font-weight: 650;
+		font-weight: 550;
 	}
 
 	.siblings .n {
@@ -160,7 +160,7 @@
 
 	@media (hover: hover) {
 		.siblings a:hover {
-			background: #f6fafd;
+			background: var(--color-paper);
 		}
 	}
 

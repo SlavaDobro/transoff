@@ -221,7 +221,7 @@
 	text {
 		font-family: var(--font-sans);
 		font-size: 13px;
-		font-weight: 600;
+		font-weight: 500;
 		fill: var(--stroke);
 		font-variant-numeric: tabular-nums;
 	}

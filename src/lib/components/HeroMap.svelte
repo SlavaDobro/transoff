@@ -1,619 +1,455 @@
 <script lang="ts">
-	import { onMount, tick, untrack } from 'svelte';
-	import { gsap } from 'gsap';
+	import { onMount } from 'svelte';
 	import map from '#lib/map/russia.json';
-	import {
-		cityById,
-		activeCities,
-		mezhgorodRoutes,
-		negabaritRoutes,
-		labels,
-		labelSide,
-		routePath
-	} from '#lib/map/routes.ts';
+	import { cityById, mezhgorodRoutes, negabaritRoutes, labels, labelSide, routePath } from '#lib/map/routes.ts';
 	import type { DivisionId } from '#lib/content/types.ts';
 
-	let { mode, paused = false }: { mode: DivisionId; paused?: boolean } = $props();
+	/*
+	  Карта России из светящихся точек.
+	  Точки внутри контура страны рисуются один раз в отдельный холст, маршруты подсвечивают
+	  точки рядом с собой, по маршрутам едут «кометы» — машины. В режиме «Город» камера
+	  приближается к Москве: кольца и вылетные трассы тоже собраны из точек.
+	*/
 
-	const W = map.width;
-	const H = map.height;
-	/** Во сколько раз увеличивается карта, когда показываем Москву и область. */
-	const ZOOM = 30;
+	type Props = {
+		mode: DivisionId;
+		paused?: boolean;
+		/** Элемент, в который вписывается карта. Холст при этом занимает весь первый экран. */
+		area?: HTMLElement;
+	};
+	let { mode, paused = false, area }: Props = $props();
+
+	let canvas = $state<HTMLCanvasElement>();
+
+	const W0 = map.width;
+	const H0 = map.height;
+	const C0 = { x: W0 / 2, y: H0 / 2 };
 	const city = map.city;
+	const routes = { mezhgorod: mezhgorodRoutes, negabarit: negabaritRoutes } as const;
+	type RouteMode = keyof typeof routes;
 
-	let svg = $state<SVGSVGElement>();
-	let ready = $state(false);
-	/** Сколько единиц viewBox приходится на один экранный пиксель. */
-	let k = $state(1);
-	/** Текущее увеличение «мира»: 1 — вся страна, ZOOM — Москва. */
-	let zoom = $state(1);
-	let offset = $state({ x: 0, y: 0 });
-	let wide = $state(true);
-	let running = $state(true);
+	// эти значения живут вне реактивности: их читает цикл отрисовки
+	let current: DivisionId = 'mezhgorod';
+	let stopped = false;
+	let onMode: ((m: DivisionId) => void) | undefined;
+	let kick: (() => void) | undefined;
 
-	/** Один экранный пиксель в координатах внутри увеличенной группы. */
-	const u = $derived(k / zoom);
-	const worldTransform = $derived(`translate(${offset.x} ${offset.y}) scale(${zoom})`);
-
-	const routeSets = [
-		{ id: 'mezhgorod', routes: mezhgorodRoutes },
-		{ id: 'negabarit', routes: negabaritRoutes }
-	] as const;
-
-	/** На узком экране эти подписи налезают на соседние. */
-	const crowded = new Set(['urengoy']);
-	const shownLabels = $derived(
-		mode === 'gorod' ? [] : wide ? labels[mode] : labels[mode].filter((id) => !crowded.has(id))
-	);
-	const onRoute = $derived(mode === 'gorod' ? new Set<string>() : activeCities[mode]);
-
-	function labelAttrs(id: string) {
-		// на узком экране запад карты у самого края: подпись Петербурга ставим над точкой
-		const side = !wide && id === 'spb' ? 't' : (labelSide[id] ?? 'r');
-		if (side === 'l') return { x: -10, y: 4.5, anchor: 'end' };
-		if (side === 't') return { x: 0, y: -11, anchor: 'middle' };
-		if (side === 'b') return { x: 0, y: 20, anchor: 'middle' };
-		return { x: 10, y: 4.5, anchor: 'start' };
-	}
-
-	function pulseDuration(stops: string[]) {
-		let length = 0;
-		for (let i = 1; i < stops.length; i++) {
-			const a = cityById[stops[i - 1]];
-			const b = cityById[stops[i]];
-			length += Math.hypot(b.x - a.x, b.y - a.y);
-		}
-		return Math.max(4, Math.round(length / 110));
-	}
-
-	const progress = { value: 0 };
-	let reduced = false;
-	let timeline: gsap.core.Timeline | undefined;
-
-	function setZoom(p: number) {
-		// масштаб растёт по экспоненте, тогда приближение ощущается равномерным
-		const s = Math.pow(ZOOM, p);
-		const targetX = wide ? W * 0.63 : W * 0.5;
-		const targetY = wide ? H * 0.47 : H * 0.5;
-		const px = city.x + (targetX - city.x) * p;
-		const py = city.y + (targetY - city.y) * p;
-		zoom = s;
-		offset = { x: px - city.x * s, y: py - city.y * s };
-	}
-
-	function drawRoutes(id: string, tl: gsap.core.Timeline, at: number | string) {
-		if (!svg) return;
-		const lines = svg.querySelectorAll(`.routes-${id} .line.road`);
-		tl.fromTo(
-			lines,
-			{ strokeDashoffset: 1 },
-			{ strokeDashoffset: 0, duration: 1.1, stagger: 0.07, ease: 'power2.out' },
-			at
-		);
-	}
-
-	function applyMode(next: DivisionId) {
-		if (!svg) return;
-		timeline?.kill();
-		const tl = gsap.timeline();
-		timeline = tl;
-
-		if (reduced) {
-			progress.value = next === 'gorod' ? 1 : 0;
-			setZoom(progress.value);
-			gsap.set(svg.querySelectorAll('.line.road, .ring-road, .highway'), { strokeDashoffset: 0 });
-			return;
-		}
-
-		if (next === 'gorod') {
-			tl.to(progress, {
-				value: 1,
-				duration: 1.5,
-				ease: 'power3.inOut',
-				onUpdate: () => setZoom(progress.value)
-			});
-			tl.fromTo(
-				svg.querySelectorAll('.ring-road'),
-				{ strokeDashoffset: 1 },
-				{ strokeDashoffset: 0, duration: 1, stagger: 0.12, ease: 'power2.out' },
-				0.75
-			);
-			tl.fromTo(
-				svg.querySelectorAll('.highway'),
-				{ strokeDashoffset: 1 },
-				{ strokeDashoffset: 0, duration: 0.7, stagger: 0.04, ease: 'power2.out' },
-				1.05
-			);
-		} else {
-			const back = progress.value > 0.001;
-			if (back) {
-				tl.to(progress, {
-					value: 0,
-					duration: 1.2,
-					ease: 'power3.inOut',
-					onUpdate: () => setZoom(progress.value)
-				});
-			}
-			drawRoutes(next, tl, back ? 0.7 : 0);
-		}
-	}
-
-	onMount(() => {
-		if (!svg) return;
-		const el = svg;
-		reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-		const measure = () => {
-			const width = el.getBoundingClientRect().width;
-			if (width > 0) k = W / width;
-			wide = window.matchMedia('(min-width: 64rem)').matches;
-			setZoom(progress.value);
-		};
-		measure();
-		const resize = new ResizeObserver(measure);
-		resize.observe(el);
-
-		const visibility = new IntersectionObserver(([entry]) => (running = entry.isIntersecting));
-		visibility.observe(el);
-
-		const ctx = gsap.context(() => {
-			if (reduced) {
-				ready = true;
-				applyMode(mode);
-				return;
-			}
-			const intro = gsap.timeline({ delay: 0.15 });
-			gsap.set('.hatch path', { strokeDashoffset: 1 });
-			gsap.set('.coast', { opacity: 0 });
-			gsap.set('.graticule', { opacity: 0 });
-			gsap.set('.dot', { scale: 0, transformOrigin: '50% 50%' });
-			gsap.set('.line.road', { strokeDashoffset: 1 });
-			tick().then(() => (ready = true));
-
-			intro
-				.to('.hatch path', {
-					strokeDashoffset: 0,
-					duration: 1.5,
-					ease: 'power2.out',
-					stagger: { each: 0.011, from: 'end' }
-				})
-				.to('.coast', { opacity: 1, duration: 0.9, ease: 'power1.out' }, 0.5)
-				.to('.graticule', { opacity: 1, duration: 1.2, ease: 'power1.out' }, 0.3)
-				.to('.dot', { scale: 1, duration: 0.35, ease: 'power2.out', stagger: 0.015 }, 1.1)
-				.add(() => {
-					if (mode !== 'gorod') {
-						const tl = gsap.timeline();
-						timeline = tl;
-						drawRoutes(mode, tl, 0);
-					} else {
-						applyMode(mode);
-					}
-				}, 1.25);
-		}, el);
-
-		return () => {
-			resize.disconnect();
-			visibility.disconnect();
-			timeline?.kill();
-			ctx.revert();
-		};
-	});
-
-	let first = true;
 	$effect(() => {
 		const next = mode;
-		if (first) {
-			first = false;
-			return;
+		onMode?.(next);
+	});
+
+	$effect(() => {
+		stopped = paused;
+		kick?.();
+	});
+
+	onMount(() => {
+		if (!canvas || !area) return;
+		const cv = canvas;
+		const box = area;
+		const ctx = cv.getContext('2d')!;
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+		const land = new Path2D(map.outline);
+		const mk = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+		let W = 0;
+		let H = 0;
+		let dpr = 1;
+		let s = 1;
+		let rc = { x: 0, y: 0 };
+		let wide = true;
+		let dots: HTMLCanvasElement;
+		let allBright: HTMLCanvasElement;
+		const bright: Partial<Record<RouteMode, HTMLCanvasElement>> = {};
+		const brightAlpha: Record<RouteMode, number> = { mezhgorod: 1, negabarit: 0 };
+		const cam = { x: C0.x, y: C0.y, z: 1 };
+		let camAnim: { from: typeof cam; to: typeof cam; t0: number; d: number } | null = null;
+		const toScreen = (x: number, y: number): [number, number] => [rc.x + (x - C0.x) * s, rc.y + (y - C0.y) * s];
+
+		function layout() {
+			const r = cv.getBoundingClientRect();
+			const b = box.getBoundingClientRect();
+			if (!r.width || !b.width) return false;
+			W = r.width;
+			H = r.height;
+			wide = W >= 1024;
+			dpr = Math.min(devicePixelRatio || 1, wide ? 2 : 1.75);
+			cv.width = Math.round(W * dpr);
+			cv.height = Math.round(H * dpr);
+			s = Math.min(b.width / W0, b.height / H0);
+			rc = { x: b.left - r.left + b.width / 2, y: b.top - r.top + b.height / 2 };
+			buildDots();
+			if (current === 'gorod') cam.z = cityZoom();
+			return true;
 		}
-		untrack(() => {
-			if (ready) applyMode(next);
+
+		function buildDots() {
+			const w = cv.width;
+			const h = cv.height;
+			dots = mk(w, h);
+			allBright = mk(w, h);
+			const d = dots.getContext('2d')!;
+			const b = allBright.getContext('2d')!;
+			const probe = mk(1, 1).getContext('2d')!;
+			const gap = wide ? 7 : 5.5;
+			const r = (wide ? 1.35 : 1.1) * dpr;
+			const [x0, y0] = toScreen(0, 0);
+			const [x1, y1] = toScreen(W0, H0);
+			d.fillStyle = 'rgba(120,160,255,.78)';
+			b.fillStyle = '#e6eeff';
+			for (let y = y0 + gap / 2; y < y1; y += gap) {
+				for (let x = x0 + gap / 2; x < x1; x += gap) {
+					if (!probe.isPointInPath(land, (x - rc.x) / s + C0.x, (y - rc.y) / s + C0.y)) continue;
+					d.beginPath();
+					d.arc(x * dpr, y * dpr, r, 0, 6.2832);
+					d.fill();
+					b.beginPath();
+					b.arc(x * dpr, y * dpr, r * 1.35, 0, 6.2832);
+					b.fill();
+				}
+			}
+			// подсвеченные точки: яркий слой, оставленный только вдоль маршрутов
+			for (const m of Object.keys(routes) as RouteMode[]) {
+				const c = mk(w, h);
+				const g = c.getContext('2d')!;
+				g.drawImage(allBright, 0, 0);
+				g.globalCompositeOperation = 'destination-in';
+				g.setTransform(s * dpr, 0, 0, s * dpr, (rc.x - C0.x * s) * dpr, (rc.y - C0.y * s) * dpr);
+				g.lineWidth = 16 / s;
+				g.lineCap = 'round';
+				g.lineJoin = 'round';
+				for (const route of routes[m]) g.stroke(new Path2D(routePath(route.stops)));
+				bright[m] = c;
+			}
+		}
+
+		// маршрут как набор точек через равный шаг: по ним едут кометы
+		const probePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+		const sampleCache = new Map<string, [number, number][]>();
+		function samples(stops: string[]) {
+			const key = stops.join();
+			let pts = sampleCache.get(key);
+			if (pts) return pts;
+			probePath.setAttribute('d', routePath(stops));
+			const len = probePath.getTotalLength();
+			pts = [];
+			for (let l = 0; l <= len; l += 3) {
+				const p = probePath.getPointAtLength(l);
+				pts.push([p.x, p.y]);
+			}
+			sampleCache.set(key, pts);
+			return pts;
+		}
+
+		type Comet = { pts: [number, number][]; i: number; speed: number };
+		let comets: Comet[] = [];
+		function spawn(m: DivisionId) {
+			comets = [];
+			if (m === 'gorod') return;
+			routes[m].forEach((route, n) => {
+				const pts = samples(route.stops);
+				const count = pts.length > 320 ? 3 : pts.length > 120 ? 2 : 1;
+				// по реке и железной дороге груз идёт медленнее
+				const speed = (route.kind === 'multi' ? 0.55 : 1) * (0.9 + (n % 3) * 0.2);
+				for (let k = 0; k < count; k++) comets.push({ pts, i: ((k / count + n * 0.13) % 1) * pts.length, speed });
+			});
+		}
+
+		const pointer = { x: 0, y: 0, on: false };
+		const host = cv.parentElement!;
+		const onMove = (e: PointerEvent) => {
+			const r = cv.getBoundingClientRect();
+			pointer.x = e.clientX - r.left;
+			pointer.y = e.clientY - r.top;
+			pointer.on = e.pointerType === 'mouse';
+			wake();
+		};
+		const onLeave = () => (pointer.on = false);
+		host.addEventListener('pointermove', onMove);
+		host.addEventListener('pointerleave', onLeave);
+		const lens = mk(1, 1);
+		const lctx = lens.getContext('2d')!;
+
+		function glow(x: number, y: number, r: number) {
+			const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+			g.addColorStop(0, '#fff');
+			g.addColorStop(0.25, 'rgba(190,215,255,.7)');
+			g.addColorStop(1, 'rgba(120,170,255,0)');
+			ctx.fillStyle = g;
+			ctx.beginPath();
+			ctx.arc(x, y, r, 0, 6.2832);
+			ctx.fill();
+		}
+
+		function drawLabels(alpha: number) {
+			if (current === 'gorod' || alpha <= 0.01) return;
+			const list = wide ? labels[current] : ['moscow', current === 'mezhgorod' ? 'vladivostok' : 'yakutsk'];
+			ctx.globalAlpha = alpha * 0.85;
+			ctx.font = `400 ${(wide ? 12.5 : 11) * dpr}px 'Jost Variable', sans-serif`;
+			ctx.fillStyle = '#d4def7';
+			ctx.textBaseline = 'middle';
+			for (const id of list) {
+				const c = cityById[id];
+				if (!c) continue;
+				const [x, y] = toScreen(c.x, c.y);
+				const side = !wide && id === 'vladivostok' ? 'l' : (labelSide[id] ?? 'r');
+				ctx.textAlign = side === 'l' ? 'right' : side === 'r' ? 'left' : 'center';
+				const dx = side === 'l' ? -8 : side === 'r' ? 8 : 0;
+				const dy = side === 't' ? -11 : side === 'b' ? 12 : 0;
+				ctx.fillText(c.name, (x + dx) * dpr, (y + dy) * dpr);
+			}
+			ctx.globalAlpha = 1;
+		}
+
+		function drawCity(alpha: number, tx: number, ty: number, z: number, t: number) {
+			const P = (x: number, y: number): [number, number] => [
+				tx + ((x - C0.x) * s + rc.x) * z,
+				ty + ((y - C0.y) * s + rc.y) * z
+			];
+			const [cx, cy] = P(city.x, city.y);
+			const k = s * z;
+			ctx.globalAlpha = alpha;
+			ctx.fillStyle = '#9fc0ff';
+			city.rings.forEach((ring, i) => {
+				const R = ring.r * k;
+				const n = Math.max(12, Math.floor((6.2832 * R) / 7));
+				for (let j = 0; j < n; j++) {
+					const a = (j / n) * 6.2832;
+					ctx.beginPath();
+					ctx.arc((cx + Math.cos(a) * R) * dpr, (cy + Math.sin(a) * R) * dpr, (i === 2 ? 1.7 : 1.3) * dpr, 0, 6.2832);
+					ctx.fill();
+				}
+			});
+			ctx.font = `500 ${12 * dpr}px 'Jost Variable', sans-serif`;
+			ctx.textAlign = 'center';
+			ctx.textBaseline = 'alphabetic';
+			for (const h of city.highways) {
+				const [x1, y1] = P(h.x1, h.y1);
+				const [x2, y2] = P(h.x2, h.y2);
+				const n = Math.max(1, Math.floor(Math.hypot(x2 - x1, y2 - y1) / 7));
+				ctx.fillStyle = '#9fc0ff';
+				for (let j = 0; j <= n; j++) {
+					ctx.beginPath();
+					ctx.arc((x1 + ((x2 - x1) * j) / n) * dpr, (y1 + ((y2 - y1) * j) / n) * dpr, 1.1 * dpr, 0, 6.2832);
+					ctx.fill();
+				}
+				// на телефоне подписи трасс налезают на города: оставляем только города
+				if (!wide) continue;
+				const [lx, ly] = P(h.lx, h.ly);
+				ctx.fillStyle = '#eef3ff';
+				ctx.fillText(h.name, lx * dpr, (ly - 6) * dpr);
+			}
+			ctx.font = `400 ${(wide ? 13 : 11.5) * dpr}px 'Jost Variable', sans-serif`;
+			for (const town of city.towns) {
+				const [x, y] = P(town.x, town.y);
+				ctx.fillStyle = '#fff';
+				ctx.beginPath();
+				ctx.arc(x * dpr, y * dpr, 2.6 * dpr, 0, 6.2832);
+				ctx.fill();
+				ctx.fillStyle = '#d4def7';
+				ctx.textAlign = town.left ? 'right' : 'left';
+				ctx.fillText(town.name, (x + (town.left ? -8 : 8)) * dpr, (y + 4) * dpr);
+			}
+			// машины на МКАД и ЦКАД
+			const cars: [number, number][] = [
+				[2, 1],
+				[3, -1],
+				[3, 1]
+			];
+			cars.forEach(([i, dir], n) => {
+				const R = city.rings[i].r * k;
+				const a = dir * t * 0.00018 * (i === 2 ? 1.6 : 1) + n * 2.1;
+				glow((cx + Math.cos(a) * R) * dpr, (cy + Math.sin(a) * R) * dpr, 10 * dpr);
+			});
+			ctx.globalAlpha = 1;
+		}
+
+		let raf = 0;
+		let visible = true;
+		let introStart = -1;
+		let last = performance.now();
+		let clock = 0;
+
+		function frame(now: number) {
+			raf = 0;
+			const dt = Math.min(50, now - last);
+			last = now;
+			const still = reduce.matches;
+			if (!still && !stopped) clock += dt;
+			if (introStart < 0) introStart = now;
+			const intro = still ? 1 : Math.min(1, (now - introStart) / 2200);
+
+			if (camAnim) {
+				const t = Math.min(1, (now - camAnim.t0) / camAnim.d);
+				const k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+				const { from, to } = camAnim;
+				cam.z = Math.exp(Math.log(from.z) + (Math.log(to.z) - Math.log(from.z)) * k);
+				// центр движется вместе с масштабом, иначе точка интереса «уплывает»
+				const kz = to.z === from.z ? k : (cam.z - from.z) / (to.z - from.z);
+				cam.x = from.x + (to.x - from.x) * kz;
+				cam.y = from.y + (to.y - from.y) * kz;
+				if (t >= 1) camAnim = null;
+			}
+
+			const z = cam.z;
+			const tx = rc.x * (1 - z) + (C0.x - cam.x) * s * z;
+			const ty = rc.y * (1 - z) + (C0.y - cam.y) * s * z;
+			const cityK = Math.min(1, Math.max(0, (z - 3) / 10));
+
+			ctx.setTransform(1, 0, 0, 1, 0, 0);
+			ctx.clearRect(0, 0, cv.width, cv.height);
+
+			// появление: сеть огней расходится от Москвы
+			ctx.save();
+			if (intro < 1) {
+				const [mx, my] = toScreen(cityById.moscow.x, cityById.moscow.y);
+				const R = Math.hypot(W, H) * (1 - Math.pow(1 - intro, 3));
+				ctx.beginPath();
+				ctx.arc(mx * dpr, my * dpr, R * dpr, 0, 6.2832);
+				ctx.clip();
+			}
+			ctx.setTransform(z, 0, 0, z, tx * dpr, ty * dpr);
+			ctx.globalAlpha = 1 - cityK;
+			if (cityK < 1) ctx.drawImage(dots, 0, 0);
+			let fading = false;
+			for (const m of Object.keys(brightAlpha) as RouteMode[]) {
+				const target = m === current ? 1 : 0;
+				brightAlpha[m] += (target - brightAlpha[m]) * (still ? 1 : Math.min(1, dt / 220));
+				if (Math.abs(target - brightAlpha[m]) > 0.01) fading = true;
+				if (brightAlpha[m] > 0.01 && cityK < 1) {
+					ctx.globalAlpha = brightAlpha[m] * (1 - cityK);
+					ctx.drawImage(bright[m]!, 0, 0);
+				}
+			}
+			ctx.restore();
+
+			// линза под курсором: точки рядом становятся ярче
+			if (pointer.on && z < 1.5 && !still) {
+				const R = Math.round(110 * dpr);
+				lens.width = lens.height = R * 2;
+				lctx.drawImage(allBright, pointer.x * dpr - R, pointer.y * dpr - R, R * 2, R * 2, 0, 0, R * 2, R * 2);
+				lctx.globalCompositeOperation = 'destination-in';
+				const g = lctx.createRadialGradient(R, R, 0, R, R, R);
+				g.addColorStop(0, 'rgba(0,0,0,.9)');
+				g.addColorStop(1, 'rgba(0,0,0,0)');
+				lctx.fillStyle = g;
+				lctx.fillRect(0, 0, R * 2, R * 2);
+				lctx.globalCompositeOperation = 'source-over';
+				ctx.drawImage(lens, pointer.x * dpr - R, pointer.y * dpr - R);
+			}
+
+			const mapK = Math.max(0, 1 - (z - 1) * 2);
+			drawLabels(mapK * Math.min(1, Math.max(0, (intro - 0.7) / 0.3)));
+
+			// кометы: машины на маршрутах; при «уменьшить движение» их нет, маршруты и так подсвечены
+			if (mapK > 0 && intro > 0.6 && !still) {
+				const step = stopped ? 0 : dt * 0.02;
+				ctx.lineCap = 'round';
+				ctx.globalAlpha = mapK;
+				for (const c of comets) {
+					const n = c.pts.length;
+					c.i = (c.i + step * c.speed) % n;
+					const head = Math.floor(c.i);
+					const tail = Math.min(head, 26);
+					for (let i = 0; i < tail; i++) {
+						const a = c.pts[head - i];
+						const b = c.pts[head - i - 1];
+						const [ax, ay] = toScreen(a[0], a[1]);
+						const [bx, by] = toScreen(b[0], b[1]);
+						ctx.strokeStyle = `rgba(160,200,255,${(1 - i / tail) * 0.85})`;
+						ctx.lineWidth = (2.4 - i * 0.07) * dpr;
+						ctx.beginPath();
+						ctx.moveTo(ax * dpr, ay * dpr);
+						ctx.lineTo(bx * dpr, by * dpr);
+						ctx.stroke();
+					}
+					const [hx, hy] = toScreen(c.pts[head][0], c.pts[head][1]);
+					glow(hx * dpr, hy * dpr, 9 * dpr);
+				}
+				ctx.globalAlpha = 1;
+			}
+
+			if (cityK > 0) drawCity(cityK, tx, ty, z, clock);
+
+			// без движения и без изменений кадр не перерисовывается
+			const busy = intro < 1 || !!camAnim || fading || pointer.on || (!still && !stopped);
+			if (visible && busy && !document.hidden) raf = requestAnimationFrame(frame);
+		}
+
+		function wake() {
+			if (!raf && visible && W) {
+				last = performance.now();
+				raf = requestAnimationFrame(frame);
+			}
+		}
+		kick = wake;
+
+		function cityZoom() {
+			return Math.min(40, (Math.min(W, 900) * (wide ? 0.25 : 0.42)) / (city.rings[3].r * s));
+		}
+
+		onMode = (m) => {
+			if (m === current) return;
+			current = m;
+			spawn(m);
+			const to = m === 'gorod' ? { x: city.x, y: city.y, z: cityZoom() } : { x: C0.x, y: C0.y, z: 1 };
+			if (reduce.matches || !W) Object.assign(cam, to);
+			else camAnim = { from: { ...cam }, to, t0: performance.now(), d: 1700 };
+			wake();
+		};
+
+		layout();
+		spawn(current);
+		if (mode !== current) onMode(mode);
+		wake();
+
+		const io = new IntersectionObserver(([e]) => {
+			visible = e.isIntersecting;
+			wake();
 		});
+		io.observe(cv);
+		let resizeTimer = 0;
+		const ro = new ResizeObserver(() => {
+			clearTimeout(resizeTimer);
+			resizeTimer = window.setTimeout(() => {
+				if (layout()) {
+					cancelAnimationFrame(raf);
+					raf = 0;
+					wake();
+				}
+			}, 120);
+		});
+		ro.observe(box);
+		ro.observe(cv);
+		reduce.addEventListener('change', wake);
+		document.addEventListener('visibilitychange', wake);
+		// подписи городов рисуются шрифтом сайта: перерисовать, когда он загрузится
+		document.fonts?.ready.then(wake);
+
+		return () => {
+			cancelAnimationFrame(raf);
+			clearTimeout(resizeTimer);
+			io.disconnect();
+			ro.disconnect();
+			host.removeEventListener('pointermove', onMove);
+			host.removeEventListener('pointerleave', onLeave);
+			reduce.removeEventListener('change', wake);
+			document.removeEventListener('visibilitychange', wake);
+			onMode = undefined;
+			kick = undefined;
+		};
 	});
 </script>
 
-<svg
-	bind:this={svg}
-	class="map"
-	viewBox="0 0 {W} {H}"
-	data-mode={mode}
-	data-ready={ready}
-	data-running={running && !paused}
-	style:--u={u}
-	role="img"
-	aria-label="Схема географии перевозок Трансофф: Россия и страны СНГ"
->
-	<defs>
-		<clipPath id="ru-clip">
-			<path d={map.outline} />
-		</clipPath>
-	</defs>
-
-	<g class="world" transform={worldTransform}>
-		<g class="graticule" aria-hidden="true">
-			{#each map.parallels.filter((p) => p.major) as p (p.lat)}
-				<path d={p.d} />
-			{/each}
-			{#each map.meridians as m (m.lon)}
-				<path d={m.d} />
-			{/each}
-		</g>
-
-		<g class="hatch" clip-path="url(#ru-clip)" aria-hidden="true">
-			{#each map.parallels as p (p.lat)}
-				<path d={p.d} pathLength="1" />
-			{/each}
-		</g>
-		<path class="coast" d={map.outline} aria-hidden="true" />
-
-		{#each routeSets as set (set.id)}
-			<g class="routes routes-{set.id}" aria-hidden="true">
-				{#each set.routes as route (route.id)}
-					{@const d = routePath(route.stops)}
-					<path class="glow" {d} />
-					<path class="line {route.kind}" {d} pathLength="1" />
-					{#if route.kind === 'road'}
-						<path
-							class="pulse"
-							{d}
-							pathLength="1"
-							style:animation-duration="{pulseDuration(route.stops)}s"
-						/>
-					{/if}
-				{/each}
-			</g>
-		{/each}
-
-		<g class="cities" aria-hidden="true">
-			{#each map.cities as c (c.id)}
-				{@const label = labelAttrs(c.id)}
-				<g
-					class="city tier-{c.tier}"
-					class:hub={c.id === 'moscow'}
-					class:labelled={shownLabels.includes(c.id)}
-					class:off={!onRoute.has(c.id)}
-					transform="translate({c.x} {c.y}) scale({u})"
-				>
-					{#if c.id === 'moscow'}
-						<circle class="beat" r="5" />
-					{/if}
-					<circle class="dot" r={c.id === 'moscow' ? 5 : 3} />
-					<text x={label.x} y={label.y} text-anchor={label.anchor}>{c.name}</text>
-				</g>
-			{/each}
-		</g>
-
-		<g class="town-map" aria-hidden="true">
-			{#each city.highways as h (h.name)}
-				<line class="highway" x1={h.x1} y1={h.y1} x2={h.x2} y2={h.y2} pathLength="1" />
-			{/each}
-			{#each city.rings as ring (ring.name)}
-				<circle
-					class="ring-road"
-					class:main={ring.name === 'МКАД'}
-					cx={city.x}
-					cy={city.y}
-					r={ring.r}
-					pathLength="1"
-				/>
-			{/each}
-			<circle class="orbit" cx={city.x} cy={city.y} r={city.rings[2].r} pathLength="1" />
-
-			{#each city.highways as h (h.name)}
-				<g transform="translate({h.lx} {h.ly}) scale({u})">
-					<text class="road-name" text-anchor="middle" y="4">{h.name}</text>
-				</g>
-			{/each}
-			<g transform="translate({city.x} {city.y + city.rings[2].r}) scale({u})">
-				<text class="ring-name" text-anchor="middle" y="18">МКАД</text>
-			</g>
-			<g transform="translate({city.x} {city.y - city.rings[3].r}) scale({u})">
-				<text class="ring-name" text-anchor="middle" y="-8">ЦКАД</text>
-			</g>
-			{#each city.towns as town (town.name)}
-				<g class="town" transform="translate({town.x} {town.y}) scale({u})">
-					<circle r="2.5" />
-					<text x={town.left ? -8 : 8} y="4" text-anchor={town.left ? 'end' : 'start'}>{town.name}</text>
-				</g>
-			{/each}
-		</g>
-	</g>
-</svg>
-
-<noscript>
-	<style>
-		.map[data-ready='false'] .world {
-			opacity: 1 !important;
-		}
-	</style>
-</noscript>
+<canvas bind:this={canvas} aria-hidden="true"></canvas>
 
 <style>
-	.map {
-		display: block;
+	canvas {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
 		width: 100%;
-		height: auto;
-		overflow: visible;
-		--accent: var(--color-sky);
-		--px: calc(var(--u) * 1px);
-	}
-
-	.map[data-mode='negabarit'] {
-		--accent: var(--color-beacon);
-	}
-
-	.map[data-mode='gorod'] {
-		--accent: #fff;
-	}
-
-	/* пока скрипт не выставил начальные состояния, карту не показываем */
-	.map[data-ready='false'] .world {
-		opacity: 0;
-	}
-
-	path,
-	line,
-	circle {
-		fill: none;
-	}
-
-	.graticule path {
-		stroke: var(--color-haze);
-		stroke-opacity: 0.13;
-		stroke-width: var(--px);
-	}
-
-	.hatch path {
-		stroke: var(--color-sky);
-		stroke-opacity: 0.34;
-		stroke-width: var(--px);
-		stroke-dasharray: 1;
-	}
-
-	.coast {
-		stroke: var(--color-sky);
-		stroke-opacity: 0.85;
-		stroke-width: calc(var(--px) * 1.1);
-		stroke-linejoin: round;
-		fill: var(--color-sky);
-		fill-opacity: 0.045;
-	}
-
-	.hatch,
-	.coast,
-	.graticule {
-		transition: opacity 700ms var(--ease-in-out);
-	}
-
-	.map[data-mode='gorod'] .hatch {
-		opacity: 0.45;
-	}
-
-	/* маршруты */
-	.routes {
-		opacity: 0;
-		visibility: hidden;
-		transition:
-			opacity 180ms var(--ease-out),
-			visibility 0s 180ms;
-	}
-
-	.map[data-mode='mezhgorod'] .routes-mezhgorod,
-	.map[data-mode='negabarit'] .routes-negabarit {
-		opacity: 1;
-		visibility: visible;
-		transition:
-			opacity 300ms var(--ease-out),
-			visibility 0s;
-	}
-
-	.routes .line {
-		stroke: var(--accent);
-		stroke-width: calc(var(--px) * 1.6);
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	.routes .line.road {
-		stroke-dasharray: 1;
-	}
-
-	.routes .line.multi {
-		stroke-dasharray: 0.018 0.022;
-		stroke-linecap: butt;
-	}
-
-	.routes .glow {
-		stroke: var(--accent);
-		stroke-opacity: 0.13;
-		stroke-width: calc(var(--px) * 7);
-		stroke-linecap: round;
-	}
-
-	.routes .pulse {
-		stroke: #fff;
-		stroke-width: calc(var(--px) * 3);
-		stroke-linecap: round;
-		stroke-dasharray: 0.0001 0.9999;
-		animation: run linear infinite;
-		animation-delay: 2.2s;
-		animation-fill-mode: backwards;
-		stroke-dashoffset: 1;
-	}
-
-	.map[data-running='false'] .pulse,
-	.map[data-running='false'] .orbit,
-	.map[data-running='false'] .beat {
-		animation-play-state: paused;
-	}
-
-	@keyframes run {
-		from {
-			stroke-dashoffset: 1;
-		}
-		to {
-			stroke-dashoffset: 0;
-		}
-	}
-
-	/* города страны */
-	.city {
-		transition: opacity 250ms var(--ease-out);
-	}
-
-	.city.off {
-		opacity: 0.4;
-	}
-
-	.map[data-mode='gorod'] .city {
-		opacity: 0;
-	}
-
-	.city .dot {
-		fill: var(--color-night);
-		stroke: var(--accent);
-		stroke-width: 1.5;
-		transition: stroke 300ms var(--ease-out);
-	}
-
-	.city.hub .dot {
-		fill: var(--accent);
-		stroke: var(--color-night);
-		stroke-width: 2;
-		transition: fill 300ms var(--ease-out);
-	}
-
-	.city .beat {
-		stroke: var(--accent);
-		stroke-width: 1.5;
-		transform-box: fill-box;
-		transform-origin: center;
-		animation: beat 2.6s var(--ease-out) infinite;
-	}
-
-	@keyframes beat {
-		from {
-			transform: scale(1);
-			opacity: 0.9;
-		}
-		70%,
-		to {
-			transform: scale(4.2);
-			opacity: 0;
-		}
-	}
-
-	text {
-		font-family: var(--font-sans);
-		font-size: 13px;
-		font-weight: 500;
-		fill: #dbe8f2;
-		paint-order: stroke;
-		stroke: var(--color-night);
-		stroke-width: 4px;
-		stroke-linejoin: round;
-	}
-
-	.city text {
-		opacity: 0;
-		transition: opacity 250ms var(--ease-out);
-	}
-
-	.city.labelled text {
-		opacity: 1;
-		transition-delay: 500ms;
-	}
-
-	.city.hub text {
-		font-size: 15px;
-		font-weight: 650;
-		fill: #fff;
-	}
-
-	/* Москва и область */
-	.town-map {
-		opacity: 0;
-		visibility: hidden;
-		transition:
-			opacity 250ms var(--ease-out),
-			visibility 0s 250ms;
-	}
-
-	.map[data-mode='gorod'] .town-map {
-		opacity: 1;
-		visibility: visible;
-		transition:
-			opacity 500ms var(--ease-out) 600ms,
-			visibility 0s;
-	}
-
-	.ring-road {
-		stroke: #fff;
-		stroke-opacity: 0.55;
-		stroke-width: var(--px);
-		stroke-dasharray: 1;
-	}
-
-	.ring-road.main {
-		stroke-opacity: 1;
-		stroke-width: calc(var(--px) * 2);
-	}
-
-	.highway {
-		stroke: var(--color-sky);
-		stroke-opacity: 0.6;
-		stroke-width: var(--px);
-		stroke-dasharray: 1;
-	}
-
-	.orbit {
-		stroke: var(--color-beacon);
-		stroke-width: calc(var(--px) * 4);
-		stroke-linecap: round;
-		stroke-dasharray: 0.0001 0.2499;
-		animation: run 22s linear infinite;
-	}
-
-	.road-name {
-		font-size: 11px;
-		fill: var(--color-sky);
-	}
-
-	.ring-name {
-		font-size: 12px;
-		font-weight: 650;
-		fill: #fff;
-	}
-
-	.town circle {
-		fill: #fff;
-	}
-
-	.town text {
-		font-size: 12px;
-	}
-
-	@media (max-width: 47.99rem) {
-		.city.tier-2 text,
-		.city.tier-3 text,
-		.road-name {
-			display: none;
-		}
-
-		text {
-			font-size: 11px;
-		}
-
-		.city.hub text {
-			font-size: 12px;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.pulse,
-		.orbit,
-		.beat {
-			display: none;
-		}
+		height: 100%;
 	}
 </style>

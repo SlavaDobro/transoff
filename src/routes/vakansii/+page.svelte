@@ -45,7 +45,7 @@
 
 	li p {
 		max-width: 42rem;
-		color: #2c4254;
+		color: var(--color-body);
 	}
 
 	.contact {

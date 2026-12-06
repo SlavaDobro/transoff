@@ -64,8 +64,9 @@
 	}
 
 	.stats dd {
-		font-size: clamp(2.75rem, 2rem + 3vw, 4.5rem);
+		font-size: clamp(2.5rem, 1.9rem + 2.2vw, 3.75rem);
 		line-height: 0.9;
+		white-space: nowrap;
 	}
 
 	.stats dt {
@@ -112,12 +113,12 @@
 	}
 
 	.values h3 {
-		font-weight: 650;
+		font-weight: 550;
 		font-size: 1.0625rem;
 	}
 
 	.values p {
-		color: #2c4254;
+		color: var(--color-body);
 	}
 
 	@media (min-width: 48rem) {

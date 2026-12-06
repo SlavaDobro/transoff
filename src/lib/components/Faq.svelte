@@ -44,7 +44,7 @@
 		justify-content: space-between;
 		gap: 1.5rem;
 		padding-block: 1.1rem;
-		font-weight: 650;
+		font-weight: 550;
 		font-size: 1.0625rem;
 		line-height: 1.35;
 		cursor: pointer;
@@ -74,7 +74,7 @@
 	details p {
 		max-width: 42rem;
 		padding-bottom: 1.25rem;
-		color: #2c4254;
+		color: var(--color-body);
 	}
 
 	@media (min-width: 64rem) {

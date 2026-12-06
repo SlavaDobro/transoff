@@ -11,7 +11,7 @@
 	<div class="wrap">
 		<div class="top">
 			<div class="brand">
-				<a class="logo" href="/">TRANSOFF</a>
+				<a class="logo" href="/" aria-label="TRANSOFF, на главную"><span class="mark" aria-hidden="true">T</span>TRANSOFF</a>
 				<p>Транспортно-логистическая компания для юридических лиц. Перевозки по России и СНГ.</p>
 				<a class="phone nums" href={nav.company.phoneHref}>{nav.company.phone}</a>
 				<a class="link" href="mailto:{nav.company.email}">{nav.company.email}</a>
@@ -60,8 +60,10 @@
 <style>
 	.footer {
 		padding-block: clamp(3rem, 7vw, 5.5rem) 2rem;
-		background: var(--color-night);
-		color: #dbe8f2;
+		background:
+			radial-gradient(50% 80% at 10% 0%, rgb(23 58 163 / 0.45), transparent 70%),
+			var(--color-night);
+		color: var(--color-mist);
 		font-size: 0.9375rem;
 	}
 
@@ -79,20 +81,38 @@
 	}
 
 	.logo {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-height: 2.75rem;
 		font-family: var(--font-display);
-		font-weight: 720;
-		font-size: 2.5rem;
+		font-weight: 500;
+		font-size: 1.125rem;
 		line-height: 1;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.14em;
 		color: #fff;
+	}
+
+	.mark {
+		display: grid;
+		place-items: center;
+		width: 2.125rem;
+		height: 2.125rem;
+		border-radius: 0.45rem;
+		background: #fff;
+		color: var(--color-navy);
+		font-weight: 600;
+		font-size: 1.375rem;
+		letter-spacing: 0;
 	}
 
 	.phone {
 		margin-top: 0.5rem;
 		font-family: var(--font-display);
-		font-weight: 620;
+		font-weight: 300;
 		font-size: 2.25rem;
 		line-height: 1;
+		letter-spacing: -0.02em;
 		color: #fff;
 	}
 
@@ -111,7 +131,7 @@
 
 	.column-title {
 		font-family: var(--font-display);
-		font-weight: 650;
+		font-weight: 550;
 		font-size: 1.25rem;
 		line-height: 1.45;
 		color: #fff;
@@ -147,8 +167,8 @@
 		align-items: center;
 		min-height: 2.75rem;
 		font-size: 0.9375rem;
-		font-weight: 600;
-		color: #dbe8f2;
+		font-weight: 500;
+		color: var(--color-mist);
 	}
 
 	.bottom {

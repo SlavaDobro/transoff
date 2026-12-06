@@ -126,7 +126,7 @@
 	}
 
 	h3 {
-		font-weight: 650;
+		font-weight: 550;
 		font-size: 1.0625rem;
 		line-height: 1.3;
 	}
@@ -145,7 +145,7 @@
 	}
 
 	.items li p {
-		color: #2c4254;
+		color: var(--color-body);
 	}
 
 	.items.plain li p {
@@ -171,7 +171,7 @@
 	}
 
 	.steps p {
-		color: #2c4254;
+		color: var(--color-body);
 	}
 
 	.num {
@@ -214,7 +214,7 @@
 
 	.side h3 {
 		font-family: var(--font-display);
-		font-weight: 620;
+		font-weight: 350;
 		font-size: 1.75rem;
 		line-height: 1;
 	}

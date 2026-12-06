@@ -30,7 +30,7 @@
 		border-radius: 0.5rem;
 		background: #fff;
 		color: var(--color-ink);
-		font-weight: 600;
+		font-weight: 500;
 		translate: 0 -200%;
 	}
 

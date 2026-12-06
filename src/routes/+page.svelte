@@ -7,6 +7,7 @@
 	import Vehicle from '#lib/components/Vehicle.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { nbsp } from '#lib/format.ts';
+	import { countUp } from '#lib/count-up.ts';
 	import { vehicles } from '#lib/vehicles.ts';
 	import type { DivisionId, VehicleId } from '#lib/content/types.ts';
 	import type { PageProps } from './$types';
@@ -107,10 +108,10 @@
 <section class="facts on-dark">
 	<div class="wrap">
 		<dl>
-			{#each data.stats as stat (stat.label)}
+			{#each data.stats as stat, i (stat.label)}
 				<div>
 					<dt>{stat.label}</dt>
-					<dd class="display nums">{stat.value}</dd>
+					<dd class="display nums" use:countUp={i * 120}>{stat.value}</dd>
 				</div>
 			{/each}
 		</dl>
@@ -196,8 +197,15 @@
 	}
 
 	.section-head .lead {
-		color: #2c4254;
+		color: var(--color-body);
 		max-width: 36rem;
+	}
+
+	/* разделитель из огоньков — тот же мотив, что и карта на первом экране */
+	.direction,
+	.steps li {
+		border-top: 0 !important;
+		background: radial-gradient(circle, var(--color-edge) 1.1px, transparent 1.6px) 0 0 / 9px 3px repeat-x;
 	}
 
 	.fit-section {
@@ -226,7 +234,7 @@
 
 	.direction-text p {
 		max-width: 34rem;
-		color: #2c4254;
+		color: var(--color-body);
 	}
 
 	.service-links {
@@ -240,7 +248,7 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 2.75rem;
-		font-weight: 600;
+		font-weight: 500;
 	}
 
 	.road {
@@ -253,14 +261,31 @@
 	.rig {
 		display: flex;
 		align-items: flex-end;
-		will-change: transform;
 	}
 
 	/* факты */
 	.facts {
-		background: var(--color-road);
+		position: relative;
+		background:
+			radial-gradient(60% 120% at 80% 0%, rgb(23 58 163 / 0.9), transparent 70%),
+			var(--color-night);
 		color: #fff;
-		padding-block: clamp(2.5rem, 5vw, 4rem) !important;
+		padding-block: clamp(3.5rem, 7vw, 6rem) !important;
+		overflow: hidden;
+	}
+
+	.facts::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background-image: radial-gradient(circle, rgb(127 176 255 / 0.3) 1px, transparent 1.6px);
+		background-size: 14px 14px;
+		mask-image: linear-gradient(100deg, transparent 20%, #000 90%);
+		pointer-events: none;
+	}
+
+	.facts .wrap {
+		position: relative;
 	}
 
 	.facts dl {
@@ -276,13 +301,15 @@
 	}
 
 	.facts dd {
-		font-size: clamp(3rem, 2rem + 4vw, 5.5rem);
-		line-height: 0.9;
+		font-size: clamp(2.75rem, 1.8rem + 3.6vw, 5rem);
+		font-weight: 300;
+		line-height: 1;
+		text-shadow: 0 0 2rem rgb(127 176 255 / 0.45);
 	}
 
 	.facts dt {
 		font-size: 0.9375rem;
-		color: #d6e8fa;
+		color: var(--color-haze);
 	}
 
 	/* порядок работы */
@@ -305,14 +332,15 @@
 	}
 
 	.num {
-		font-size: 2.75rem;
-		line-height: 0.9;
+		font-size: 2.5rem;
+		font-weight: 300;
+		line-height: 1;
 		color: var(--color-road);
 	}
 
 	.steps h3,
 	.perks h3 {
-		font-weight: 650;
+		font-weight: 550;
 		font-size: 1.0625rem;
 		line-height: 1.3;
 		margin-bottom: 0.3rem;
@@ -320,7 +348,7 @@
 
 	.steps p,
 	.perks p {
-		color: #2c4254;
+		color: var(--color-body);
 		max-width: 34rem;
 	}
 
@@ -331,7 +359,7 @@
 	.perks {
 		display: grid;
 		gap: 1px;
-		border-radius: 0.75rem;
+		border-radius: 1.25rem;
 		overflow: hidden;
 		background: var(--color-line);
 	}
@@ -369,13 +397,14 @@
 		gap: 1.25rem;
 		align-content: space-between;
 		height: 100%;
-		padding: 1.5rem;
-		border-radius: 0.75rem;
+		padding: 1.75rem;
+		border-radius: 1.25rem;
 		background: #fff;
+		box-shadow: 0 1px 0 rgb(11 26 74 / 0.04), 0 18px 40px -28px rgb(11 26 74 / 0.35);
 	}
 
 	blockquote footer {
-		font-weight: 650;
+		font-weight: 550;
 	}
 
 	/* статьи */
@@ -389,7 +418,7 @@
 	}
 
 	.journal-head a {
-		font-weight: 600;
+		font-weight: 500;
 	}
 
 	.article-list a {
@@ -406,9 +435,10 @@
 
 	.article-list h3 {
 		font-family: var(--font-display);
-		font-weight: 620;
-		font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.25rem);
-		line-height: 1.02;
+		font-weight: 350;
+		font-size: clamp(1.35rem, 1.15rem + 0.9vw, 1.9rem);
+		line-height: 1.15;
+		letter-spacing: -0.02em;
 		max-width: 26em;
 	}
 

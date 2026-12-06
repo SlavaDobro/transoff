@@ -226,7 +226,7 @@
 
 	.numbers input {
 		font-size: 1.25rem;
-		font-weight: 600;
+		font-weight: 500;
 	}
 
 	.check {
@@ -346,11 +346,17 @@
 	}
 
 	.limit.exceeded .bar span {
-		background: var(--color-beacon);
+		background: var(--color-ink);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.bar span {
+			transition: none;
+		}
 	}
 
 	.limit.exceeded .nums {
-		font-weight: 650;
+		font-weight: 550;
 	}
 
 	.actions {

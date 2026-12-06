@@ -26,7 +26,7 @@
 			text: 'Техника и оборудование, которые не помещаются в обычный кузов. Подбираем трал, маршрут и разрешения.',
 			href: '/negabarit',
 			link: 'Негабаритные перевозки',
-			legend: 'Сплошная линия: автотранспорт. Пунктир: река или железная дорога'
+			legend: 'Удалённые объекты: трасса, река, железная дорога'
 		},
 		{
 			id: 'gorod',
@@ -38,75 +38,100 @@
 		}
 	];
 
+	const facts = [
+		{ value: '10+', label: 'лет на рынке' },
+		{ value: '1000+', label: 'клиентов — юрлиц' },
+		{ value: '99,9%', label: 'доставок в срок' }
+	];
+
+	const titleWords = ['Грузоперевозки', 'по России', 'и СНГ'];
+
 	let mode = $state<DivisionId>('mezhgorod');
 	const active = $derived(tabs.find((t) => t.id === mode) ?? tabs[0]);
-
-	let tabEls: HTMLButtonElement[] = $state([]);
-	/** Посетитель остановил бегущие по маршрутам импульсы. */
+	/** Посетитель остановил машины на маршрутах. */
 	let paused = $state(false);
 
-	function onKeydown(event: KeyboardEvent, index: number) {
-		const dir = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-		if (!dir) return;
-		event.preventDefault();
-		const next = (index + dir + tabs.length) % tabs.length;
-		mode = tabs[next].id;
-		tabEls[next]?.focus();
+	let area = $state<HTMLElement>();
+	let tabEls: HTMLButtonElement[] = $state([]);
+	let thumb = $state({ x: 0, w: 0 });
+
+	function placeThumb() {
+		const el = tabEls[tabs.findIndex((t) => t.id === mode)];
+		if (el) thumb = { x: el.offsetLeft, w: el.offsetWidth };
 	}
+
+	$effect(() => {
+		void mode;
+		placeThumb();
+		// ширина кнопок меняется, когда загрузится шрифт
+		document.fonts?.ready.then(placeThumb);
+	});
+
 </script>
 
-<section class="hero on-dark" data-mode={mode}>
-	<div class="map-holder">
-		<HeroMap {mode} {paused} />
-	</div>
+<svelte:window onresize={placeThumb} />
 
-	<div class="wrap inner">
+<section class="hero on-dark" data-mode={mode}>
+	{#if area}
+		<HeroMap {mode} {paused} {area} />
+	{/if}
+
+	<div class="wrap copy">
 		<h1 class="display h-hero">
-			Грузоперевозки <br />по России и СНГ
-			<span class="sub">для юридических лиц</span>
+			{#each titleWords as word, i (word)}
+				<span class="w" style:--i={i}><span>{word}</span></span>{' '}
+			{/each}
+			<span class="w sub" style:--i={titleWords.length}><span>для юридических лиц</span></span>
 		</h1>
 
-		<div class="switch">
-			<div class="tabs" role="tablist" aria-label="Направления перевозок">
-				{#each tabs as tab, i (tab.id)}
-					<button
-						bind:this={tabEls[i]}
-						type="button"
-						role="tab"
-						id="hero-tab-{tab.id}"
-						class="tab sign sign-lg sign-{tab.id}"
-						aria-selected={mode === tab.id}
-						aria-controls="hero-panel"
-						tabindex={mode === tab.id ? 0 : -1}
-						onclick={() => (mode = tab.id)}
-						onkeydown={(e) => onKeydown(e, i)}
-					>
-						{tab.sign}
-					</button>
-				{/each}
-			</div>
+		<div class="panel" aria-live="polite">
+			{#key mode}
+				<p class="panel-text">{active.text}</p>
+			{/key}
+		</div>
 
-			<div class="panel" id="hero-panel" role="tabpanel" aria-labelledby="hero-tab-{mode}">
-				{#key mode}
-					<div class="panel-body">
-						<p>{active.text}</p>
-						<a class="link" href={active.href}>{active.link}</a>
-					</div>
-				{/key}
-			</div>
+		<div class="actions">
+			<a class="btn btn-light" href="#raschet">Рассчитать перевозку</a>
+			<a class="btn btn-ghost" href={active.href}>{active.link}</a>
 		</div>
 	</div>
 
-	<div class="legend wrap">
-		<p aria-hidden="true">{#key mode}<span>{active.legend}</span>{/key}</p>
+	<div class="map-area" bind:this={area} aria-hidden="true"></div>
+
+	<div class="wrap dock">
+		<div class="tabs" role="group" aria-label="Направления перевозок">
+			<span class="thumb" style:translate="{thumb.x}px 0" style:width="{thumb.w}px" aria-hidden="true"></span>
+			{#each tabs as tab, i (tab.id)}
+				<button
+					bind:this={tabEls[i]}
+					type="button"
+					class="tab"
+					aria-pressed={mode === tab.id}
+					onclick={() => (mode = tab.id)}
+				>
+					{tab.sign}
+				</button>
+			{/each}
+		</div>
+
+		<p class="legend" aria-hidden="true">{#key mode}<span>{active.legend}</span>{/key}</p>
+
+		<dl class="facts nums">
+			{#each facts as f (f.label)}
+				<div>
+					<dt>{f.label}</dt>
+					<dd>{f.value}</dd>
+				</div>
+			{/each}
+		</dl>
+
 		<button
 			class="motion"
 			type="button"
-			aria-label={paused ? 'Запустить анимацию карты' : 'Пауза анимации карты'}
 			onclick={() => (paused = !paused)}
 		>
 			<span class="glyph" class:play={paused} aria-hidden="true"></span>
-			{paused ? 'Запустить' : 'Пауза'}
+			{paused ? 'Запустить' : 'Пауза'}<span class="sr-only"> движение на карте</span>
 		</button>
 	</div>
 </section>
@@ -115,109 +140,97 @@
 	.hero {
 		position: relative;
 		isolation: isolate;
-		display: flex;
-		flex-direction: column;
-		justify-content: flex-end;
-		min-height: max(100svh, 44rem);
-		padding-top: 5.5rem;
-		padding-bottom: clamp(1.5rem, 4vh, 3rem);
+		display: grid;
+		grid-template-rows: 1fr auto;
+		min-height: max(100svh, 46rem);
+		padding-top: 6.5rem;
 		background:
-			radial-gradient(120% 90% at 78% 30%, #0a3a5f 0%, transparent 60%),
+			radial-gradient(85% 75% at 68% 42%, #173aa3 0%, #0c215f 46%, transparent 100%),
 			var(--color-night);
 		color: #fff;
 		overflow: hidden;
 	}
 
-	.map-holder {
-		position: absolute;
-		z-index: -1;
-		top: clamp(4.5rem, 9vh, 6.5rem);
-		right: -3vw;
-		width: min(86vw, 150svh);
-		/* карта уходит в фон под заголовком, чтобы текст читался */
-		mask-image: radial-gradient(ellipse 62% 70% at 0% 100%, rgb(0 0 0 / 0.12) 0 52%, #000 86%);
+	.copy {
+		position: relative;
+		z-index: 1;
+		display: grid;
+		gap: 1.5rem;
+		align-content: end;
+		justify-items: start;
+		padding-bottom: clamp(1.5rem, 4vh, 2.75rem);
+		pointer-events: none;
 	}
 
-	.inner {
-		display: grid;
-		gap: clamp(1.25rem, 3vh, 2.25rem);
+	.copy > * {
+		pointer-events: auto;
 	}
 
 	h1 {
-		max-width: 11em;
-		text-shadow: 0 0 2rem var(--color-night);
+		max-width: 9.5em;
+		text-shadow: 0 0 2.5rem var(--color-night);
+	}
+
+	/* слова выезжают снизу по очереди: единственное появление текста на экране */
+	.w {
+		display: inline-block;
+		overflow: hidden;
+		vertical-align: top;
+		/* место под нижние выносные элементы букв, чтобы маска их не срезала */
+		padding-bottom: 0.1em;
+		margin-bottom: -0.1em;
+	}
+
+	.w > span {
+		display: inline-block;
 	}
 
 	.sub {
 		display: block;
-		margin-top: 0.3em;
-		font-size: 0.42em;
-		font-weight: 520;
-		line-height: 1;
-		color: var(--color-sky);
-		letter-spacing: 0.01em;
+		margin-top: 0.35em;
+		font-size: 0.4em;
+		font-weight: 400;
+		letter-spacing: -0.01em;
+		color: var(--color-haze);
 	}
 
-	.switch {
-		display: grid;
-		gap: 1.25rem 2.5rem;
-		align-items: center;
-	}
+	@media (prefers-reduced-motion: no-preference) {
+		.w > span {
+			animation: rise 900ms var(--ease-expo) both;
+			animation-delay: calc(250ms + var(--i) * 90ms);
+		}
 
-	.tabs {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.9rem;
-	}
-
-	/* невыбранный знак — только контур; выбранный «зажигается» своим цветом */
-	.tab {
-		transition:
-			background-color 200ms var(--ease-out),
-			color 200ms var(--ease-out),
-			border-color 200ms var(--ease-out),
-			box-shadow 200ms var(--ease-out),
-			scale 150ms var(--ease-out);
-	}
-
-	.tab[aria-selected='false'] {
-		background: color-mix(in srgb, var(--color-night) 55%, transparent);
-		color: #dbe8f2;
-		border-color: transparent;
-		box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-haze) 60%, transparent);
-	}
-
-	.tab:active {
-		scale: 0.96;
-	}
-
-	@media (hover: hover) {
-		.tab[aria-selected='false']:hover {
-			box-shadow: 0 0 0 1.5px #fff;
-			color: #fff;
+		.panel,
+		.actions {
+			animation: fade 700ms var(--ease-expo) both;
+			animation-delay: 700ms;
 		}
 	}
 
+	@keyframes rise {
+		from {
+			transform: translateY(105%);
+		}
+	}
+
+	@keyframes fade {
+		from {
+			opacity: 0;
+			transform: translateY(12px);
+		}
+	}
+
+	/* высота под самый длинный текст вкладки, чтобы заголовок и кнопки не прыгали */
 	.panel {
-		max-width: 34rem;
-		min-height: 5.75rem;
+		max-width: 30rem;
+		min-height: 3lh;
+		font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+		line-height: 1.5;
 	}
 
-	.panel-body {
-		display: grid;
-		gap: 0.5rem;
-		justify-items: start;
+	.panel-text {
+		color: var(--color-mist);
 		animation: swap 300ms var(--ease-out) both;
-	}
-
-	.panel p {
-		color: #dbe8f2;
-		font-size: 1.0625rem;
-		line-height: 1.45;
-	}
-
-	.panel a {
-		font-weight: 600;
 	}
 
 	@keyframes swap {
@@ -227,18 +240,128 @@
 		}
 	}
 
-	.legend {
-		position: absolute;
-		top: 4.75rem;
-		left: 0;
-		right: 0;
+	.actions {
 		display: flex;
-		flex-direction: row-reverse;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+
+	.actions .btn-ghost {
+		border-color: rgb(255 255 255 / 0.35);
+	}
+
+	/* карта вписывается в этот прямоугольник; сам холст — на весь экран */
+	.map-area {
+		position: absolute;
+		top: 6rem;
+		bottom: 7rem;
+		left: 37%;
+		right: -1%;
+		pointer-events: none;
+	}
+
+	.dock {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.25rem 1.25rem;
+		gap: 1rem 2rem;
+		padding-block: 1rem clamp(1.25rem, 3vh, 2rem);
+	}
+
+	.dock::before {
+		content: '';
+		position: absolute;
+		inset: 0 clamp(1rem, 4vw, 4.5rem) auto;
+		height: 1px;
+		background: rgb(255 255 255 / 0.12);
+	}
+
+	.tabs {
+		position: relative;
+		display: inline-grid;
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
+		padding: 0.3rem;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.07);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	}
+
+	.thumb {
+		position: absolute;
+		top: 0.3rem;
+		bottom: 0.3rem;
+		left: 0;
+		border-radius: 999px;
+		background: #fff;
+		transition:
+			translate 400ms var(--ease-expo),
+			width 400ms var(--ease-expo);
+	}
+
+	.tab {
+		position: relative;
+		min-height: 2.75rem;
+		padding: 0 1.35rem;
+		border-radius: 999px;
+		color: var(--color-haze);
+		font-weight: 500;
+		transition: color 200ms var(--ease-out);
+	}
+
+	.tab[aria-pressed='true'] {
+		color: var(--color-navy);
+	}
+
+	.tab:not(:disabled):active {
+		scale: 0.96;
+	}
+
+	@media (hover: hover) {
+		.tab[aria-pressed='false']:hover {
+			color: #fff;
+		}
+	}
+
+	/* подпись забирает свободное место и переносится внутри себя, а не роняет всю полосу на вторую строку */
+	.legend {
+		flex: 1 1 0;
+		min-width: 9rem;
+		max-width: 22rem;
+		font-size: 0.875rem;
+		line-height: 1.4;
+		text-wrap: balance;
+		color: var(--color-haze);
+	}
+
+	.legend span {
+		display: block;
+		animation: swap 300ms var(--ease-out) both;
+	}
+
+	.facts {
+		display: flex;
+		gap: clamp(1.25rem, 2.5vw, 2.5rem);
+		margin-left: auto;
+	}
+
+	.facts div {
+		display: flex;
+		flex-direction: column-reverse;
+	}
+
+	.facts dd {
+		font-size: 1.5rem;
+		font-weight: 350;
+		line-height: 1.1;
+		letter-spacing: -0.02em;
+	}
+
+	.facts dt {
 		font-size: 0.8125rem;
 		color: var(--color-haze);
-		pointer-events: none;
 	}
 
 	.motion {
@@ -246,9 +369,10 @@
 		align-items: center;
 		gap: 0.5rem;
 		min-height: 2.75rem;
+		padding: 0 0.25rem;
 		color: var(--color-haze);
+		font-size: 0.875rem;
 		white-space: nowrap;
-		pointer-events: auto;
 		transition: color 150ms var(--ease-out);
 	}
 
@@ -272,64 +396,72 @@
 		}
 	}
 
-	/* при «уменьшить движение» импульсы и так стоят */
+	/* при «уменьшить движение» машины на карте и так стоят */
 	@media (prefers-reduced-motion: reduce) {
 		.motion {
 			display: none;
 		}
+
+		.thumb {
+			transition: none;
+		}
 	}
 
-	.legend span {
-		animation: swap 300ms var(--ease-out) both;
-	}
+	@media (max-width: 79.99rem) {
+		.facts {
+			display: none;
+		}
 
-	@media (min-width: 64rem) {
-		.switch {
-			grid-template-columns: auto minmax(0, 1fr);
+		.motion {
+			margin-left: auto;
 		}
 	}
 
 	@media (max-width: 63.99rem) {
 		.hero {
-			justify-content: flex-start;
+			grid-template-rows: auto auto auto;
 			min-height: 0;
-			padding-top: 4.75rem;
+			padding-top: 5.5rem;
 		}
 
-		.map-holder {
-			position: relative;
-			top: auto;
-			right: auto;
-			/* сдвиг вправо оставляет место подписям западных городов */
-			width: 100%;
-			margin: 1.75rem 0 0.5rem 5%;
-		}
-
-		.legend {
-			top: 4.25rem;
-			flex-direction: row;
-			justify-content: space-between;
-			align-items: flex-start;
-		}
-
-		.legend p {
-			padding-top: 0.75rem;
-		}
-
-		.map-holder {
-			mask-image: none;
+		.copy {
+			align-content: start;
+			padding-bottom: 0;
 		}
 
 		h1 {
 			text-shadow: none;
 		}
 
-		.tabs {
-			gap: 0.75rem;
+		.panel {
+			min-height: 4lh;
 		}
 
-		.panel {
-			min-height: 8.5rem;
+		.map-area {
+			position: relative;
+			inset: auto;
+			height: min(64vw, 22rem);
+			margin: 1rem 0.5rem 0;
+		}
+
+		.dock {
+			gap: 0.75rem 1rem;
+		}
+
+		.tabs {
+			width: 100%;
+		}
+
+		.tab {
+			padding: 0 0.5rem;
+		}
+
+		.legend {
+			flex: 1;
+		}
+
+		.motion {
+			margin-left: 0;
 		}
 	}
 </style>

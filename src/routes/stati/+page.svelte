@@ -102,7 +102,7 @@
 
 	h2 {
 		font-family: var(--font-display);
-		font-weight: 620;
+		font-weight: 350;
 		font-size: clamp(1.7rem, 1.4rem + 1.3vw, 2.5rem);
 		line-height: 1.02;
 		max-width: 24em;
@@ -111,7 +111,7 @@
 
 	.excerpt {
 		max-width: 44rem;
-		color: #2c4254;
+		color: var(--color-body);
 	}
 
 	@media (hover: hover) {

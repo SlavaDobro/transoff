@@ -53,7 +53,7 @@
 	.lines {
 		display: grid;
 		gap: 1px;
-		border-radius: 0.75rem;
+		border-radius: 1.25rem;
 		overflow: hidden;
 		background: var(--color-line);
 	}
@@ -69,7 +69,7 @@
 
 	.label {
 		font-family: var(--font-display);
-		font-weight: 650;
+		font-weight: 550;
 		font-size: 1.0625rem;
 		line-height: 1.6;
 	}
@@ -79,9 +79,10 @@
 		align-items: center;
 		min-height: 2.75rem;
 		font-family: var(--font-display);
-		font-weight: 620;
-		font-size: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
+		font-weight: 350;
+		font-size: clamp(1.625rem, 1.3rem + 1.1vw, 2.25rem);
 		line-height: 1;
+		white-space: nowrap;
 	}
 
 	.office {
@@ -100,7 +101,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem 1.5rem;
-		font-weight: 600;
+		font-weight: 500;
 	}
 
 	.socials a {

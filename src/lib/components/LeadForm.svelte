@@ -51,7 +51,7 @@
 		if (!to.trim()) next.to = 'Укажите город или адрес доставки';
 		const digits = phone.replace(/\D/g, '');
 		if (digits.length < 10) next.phone = 'Введите телефон с кодом города или оператора';
-		if (!consent) next.consent = 'Без согласия мы не можем принять заявку';
+		if (!consent) next.consent = 'Отметьте согласие на обработку персональных данных';
 		return next;
 	}
 
@@ -258,7 +258,7 @@
 		align-items: center;
 		min-height: 2.75rem;
 		font-family: var(--font-display);
-		font-weight: 620;
+		font-weight: 350;
 		font-size: 2.25rem;
 		line-height: 1.1;
 	}
@@ -273,8 +273,9 @@
 		display: grid;
 		gap: 1.25rem;
 		padding: clamp(1.25rem, 3vw, 2.5rem);
-		border-radius: 0.75rem;
+		border-radius: 1.5rem;
 		background: #fff;
+		box-shadow: 0 30px 60px -40px rgb(3 8 30 / 0.6);
 	}
 
 	.done {
@@ -335,6 +336,13 @@
 		color: var(--color-ink);
 		border-color: transparent;
 		box-shadow: 0 0 0 1.5px var(--color-edge);
+	}
+
+	/* белый знак «Город» на белой карточке не отличить: выбранный заливаем тёмным */
+	.direction input:checked + .sign-gorod {
+		--plate: var(--color-ink);
+		--plate-ink: #fff;
+		box-shadow: none;
 	}
 
 	.direction input:focus-visible + .sign {
