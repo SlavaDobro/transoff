@@ -20,7 +20,7 @@
 	const rows: Record<DivisionId, { title: string; fleet: VehicleId[]; cargo?: { l: number; h: number } }> = {
 		mezhgorod: { title: 'Габаритные грузы по России и СНГ', fleet: ['euro'] },
 		negabarit: { title: 'Техника и оборудование на тралах', fleet: ['tral'], cargo: { l: 8.2, h: 3.3 } },
-		gorod: { title: 'Доставка по городу и области', fleet: ['gazel', 'five'] }
+		gorod: { title: 'Доставка внутри города', fleet: ['gazel', 'five'] }
 	};
 
 	/** Все машины нарисованы в одном масштабе: ширина рисунка пропорциональна длине машины. */
