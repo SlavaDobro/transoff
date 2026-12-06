@@ -9,7 +9,6 @@ const pick = <T extends Section['type']>(title: string, type: T) =>
 
 export const load: PageServerLoad = () => ({
 	stats: company.stats,
-	reviews: company.reviews,
 	steps: pick('Как начинаем работу', 'steps')?.items ?? [],
 	perks: pick('Что получает клиент', 'list')?.items ?? [],
 	articles: articles.slice(0, 3).map(({ slug, title, category, dateLabel, date, lead }) => ({

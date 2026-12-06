@@ -5,6 +5,7 @@
 	import Hero from '#lib/components/Hero.svelte';
 	import CargoFit from '#lib/components/CargoFit.svelte';
 	import Vehicle from '#lib/components/Vehicle.svelte';
+	import DocStack from '#lib/components/DocStack.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { nbsp } from '#lib/format.ts';
 	import { countUp } from '#lib/count-up.ts';
@@ -148,22 +149,7 @@
 	</div>
 </section>
 
-<section class="reviews" aria-labelledby="reviews-title">
-	<div class="wrap">
-		<h2 class="display h-section" id="reviews-title">Отзывы клиентов</h2>
-	</div>
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex: область с прокруткой должна быть доступна с клавиатуры -->
-	<ul class="review-list" tabindex="0" aria-label="Отзывы, прокрутка по горизонтали">
-		{#each data.reviews as review (review.name)}
-			<li>
-				<blockquote>
-					<p>{nbsp(review.text)}</p>
-					<footer>{review.name}</footer>
-				</blockquote>
-			</li>
-		{/each}
-	</ul>
-</section>
+<DocStack />
 
 <section class="journal">
 	<div class="wrap">
@@ -367,44 +353,6 @@
 	.perks li {
 		padding: 1.25rem 1.4rem;
 		background: #fff;
-	}
-
-	/* отзывы */
-	.reviews {
-		background: var(--color-fog);
-	}
-
-	.review-list {
-		display: flex;
-		gap: 1rem;
-		margin-top: clamp(1.5rem, 4vw, 2.5rem);
-		padding-inline: max(clamp(1rem, 4vw, 4.5rem), (100vw - 96rem) / 2 + clamp(1rem, 4vw, 4.5rem));
-		padding-block: 0.25rem 1rem;
-		overflow-x: auto;
-		scroll-snap-type: x proximity;
-		scroll-padding-inline: clamp(1rem, 4vw, 4.5rem);
-		scrollbar-width: thin;
-	}
-
-	.review-list li {
-		flex: none;
-		width: min(26rem, 84vw);
-		scroll-snap-align: start;
-	}
-
-	blockquote {
-		display: grid;
-		gap: 1.25rem;
-		align-content: space-between;
-		height: 100%;
-		padding: 1.75rem;
-		border-radius: 1.25rem;
-		background: #fff;
-		box-shadow: 0 1px 0 rgb(11 26 74 / 0.04), 0 18px 40px -28px rgb(11 26 74 / 0.35);
-	}
-
-	blockquote footer {
-		font-weight: 550;
 	}
 
 	/* статьи */
