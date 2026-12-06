@@ -3,36 +3,30 @@
 	import Sections from '#lib/components/Sections.svelte';
 	import Faq from '#lib/components/Faq.svelte';
 	import Vehicle from '#lib/components/Vehicle.svelte';
-	import RouteSurvey from '#lib/components/RouteSurvey.svelte';
 	import CityAccess from '#lib/components/CityAccess.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import MezhgorodPage from '#lib/components/MezhgorodPage.svelte';
+	import NegabaritPage from '#lib/components/NegabaritPage.svelte';
 	import { nbsp, tel } from '#lib/format.ts';
 	import { serviceCargo } from '#lib/vehicles.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const d = $derived(data.division);
-	/** У негабарита проверка маршрута встаёт сразу после блока «Не всякая техника — негабарит». */
-	const cut = $derived(d.id === 'negabarit' ? d.sections.findIndex((s) => s.type === 'compare') + 1 : -1);
 </script>
 
 <Seo title={d.metaTitle} description={d.metaDescription} />
 
-<!-- у «Межгорода» своя раскладка, остальные направления собираются из общих блоков -->
+<!-- у «Межгорода» и «Негабарита» своя раскладка, остальные направления собираются из общих блоков -->
 {#if d.id === 'mezhgorod'}
 	<MezhgorodPage {d} services={data.services} />
+{:else if d.id === 'negabarit'}
+	<NegabaritPage {d} services={data.services} />
 {:else}
 
 <PageHero title={d.title} lead={d.lead} sign={{ id: d.id, label: d.sign }} tone={d.id}>
 	{#snippet aside()}
-		{#if d.id === 'negabarit'}
-			<figure class="gauge-fig">
-				<div class="gauge-rig"><Vehicle id="tral" cargo={{ l: 8.2, h: 3.3 }} gauge over /></div>
-			</figure>
-		{:else}
-			<CityAccess />
-		{/if}
+		<CityAccess />
 	{/snippet}
 	<div class="hero-actions">
 		<a class="btn btn-light" href="#raschet">Рассчитать перевозку</a>
@@ -75,13 +69,7 @@
 	</section>
 {/if}
 
-{#if cut > 0}
-	<Sections sections={d.sections.slice(0, cut)} />
-	<RouteSurvey />
-	<Sections sections={d.sections.slice(cut)} />
-{:else}
-	<Sections sections={d.sections} />
-{/if}
+<Sections sections={d.sections} />
 
 {#if d.faq?.length}
 	<Faq items={d.faq} />
@@ -90,16 +78,6 @@
 {/if}
 
 <style>
-	.gauge-fig {
-		display: grid;
-		gap: 1rem;
-	}
-
-	.gauge-rig {
-		color: #fff;
-		--vehicle-fill: var(--color-night);
-	}
-
 	.hero-actions {
 		display: flex;
 		flex-wrap: wrap;
