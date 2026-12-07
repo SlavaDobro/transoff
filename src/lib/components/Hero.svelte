@@ -70,7 +70,7 @@
 			{#each titleWords as word, i (word)}
 				<span class="w" style:--i={i}><span>{word}</span></span>{' '}
 			{/each}
-			<span class="w sub" style:--i={titleWords.length}><span>для юридических лиц</span></span>
+			<span class="w sub" style:--i={titleWords.length}><span>Федеральная транспортная компания для юридических лиц</span></span>
 		</h1>
 
 		<div class="panel" aria-live="polite">

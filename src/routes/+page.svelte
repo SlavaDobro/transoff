@@ -53,7 +53,7 @@
 
 <Seo
 	title="Грузоперевозки по России и СНГ для юридических лиц — Трансофф"
-	description="Трансофф возит грузы компаний по России и СНГ, перевозит негабарит и доставляет внутри города в Москве и других городах. Еврофуры, машины до 5 и 1,5 тонны, сборные грузы, тралы и разрешения."
+	description="Федеральная транспортная компания Трансофф: грузы компаний по России и СНГ, негабарит и доставка внутри города в Москве и других городах. Еврофуры, машины до 5 и 1,5 тонны, сборные грузы, тралы и разрешения."
 />
 
 <Hero />
@@ -112,8 +112,9 @@
 	</div>
 </section>
 
-<section class="facts on-dark">
+<section class="facts on-dark" aria-labelledby="facts-title">
 	<div class="wrap">
+		<h2 class="display h-section facts-title" id="facts-title">Почему выбирают Трансофф</h2>
 		<dl>
 			{#each data.stats as stat, i (stat.label)}
 				<div>
@@ -122,6 +123,14 @@
 				</div>
 			{/each}
 		</dl>
+		<ul class="advantages">
+			{#each data.advantages as a (a.title)}
+				<li>
+					<h3>{a.title}</h3>
+					<p>{nbsp(a.text)}</p>
+				</li>
+			{/each}
+		</ul>
 		<Clients />
 	</div>
 </section>
@@ -299,6 +308,35 @@
 		color: var(--color-haze);
 	}
 
+	.facts-title {
+		margin-bottom: clamp(2rem, 4vw, 3rem);
+	}
+
+	/* согласованные преимущества: короткие пункты сеткой под цифрами, разделены линиями, а не карточками */
+	.advantages {
+		display: grid;
+		column-gap: 1.5rem;
+		margin-top: clamp(2.5rem, 5vw, 4rem);
+	}
+
+	.advantages li {
+		padding-block: 1rem 1.25rem;
+		border-top: 1px solid rgb(255 255 255 / 0.14);
+	}
+
+	.advantages h3 {
+		font-weight: 500;
+		font-size: 1.0625rem;
+		line-height: 1.3;
+	}
+
+	.advantages p {
+		margin-top: 0.3rem;
+		font-size: 0.9375rem;
+		line-height: 1.45;
+		color: var(--color-haze);
+	}
+
 	/* порядок работы */
 	.process-grid {
 		display: grid;
@@ -390,6 +428,10 @@
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
 
+		.advantages {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
 		.article-list a {
 			grid-template-columns: 16rem minmax(0, 1fr);
 			align-items: baseline;
@@ -404,6 +446,10 @@
 			align-items: end;
 		}
 
+		.advantages {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+
 		.process-grid {
 			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
 			gap: 5rem;
@@ -411,6 +457,12 @@
 
 		.perks-title {
 			margin-top: 0.6rem;
+		}
+	}
+
+	@media (min-width: 80rem) {
+		.advantages {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
 	}
 </style>
