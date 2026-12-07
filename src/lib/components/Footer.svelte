@@ -55,7 +55,6 @@
 			<p>© {year} Трансофф</p>
 			<p>{nav.company.address}, {nav.company.metro}</p>
 			<a class="link" href={url('/politika')}>Политика конфиденциальности</a>
-			<p class="credit">Рельеф на карте: SRTM, GMTED, ETOPO1 (Terrain Tiles, AWS Open Data)</p>
 		</div>
 	</div>
 </footer>
@@ -165,12 +164,6 @@
 		border-top: 1px solid rgb(255 255 255 / 0.14);
 		font-size: 0.8125rem;
 		color: var(--color-haze);
-	}
-
-	/* источник данных для рельефа: отдельной строкой под остальным */
-	.credit {
-		grid-column: 1 / -1;
-		opacity: 0.8;
 	}
 
 	@media (min-width: 48rem) {
