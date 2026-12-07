@@ -138,6 +138,8 @@
 	 * подписи двигаются отдельными слоями. Иначе смена режима идёт рывками.
 	 */
 	let phone = $state(false);
+	/** Телефон в перелёте между режимами: летит только шар, подписи и линии ждут посадки. */
+	let flying = $state(false);
 	const pixelRatio = () => Math.min(phone ? 1.5 : 2, devicePixelRatio || 1);
 
 	const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -186,7 +188,9 @@
 		if (reduce || !ready) {
 			cur = to;
 			tw = null;
+			flying = false;
 		} else {
+			flying = phone;
 			// масштаб тянем по логарифму, чтобы нырок к Москве шёл равномерно
 			tw = { from, to, t0: performance.now(), dur: mode === 'gorod' || from.k > 1.5 ? 1500 : 1100 };
 		}
@@ -217,7 +221,10 @@
 				oy: tw.from.oy + (tw.to.oy - tw.from.oy) * e,
 				dim: tw.from.dim + (tw.to.dim - tw.from.dim) * Math.min(1, Math.max(0, (e - 0.25) / 0.6))
 			};
-			if (t >= 1) tw = null;
+			if (t >= 1) {
+				tw = null;
+				flying = false;
+			}
 			moving = true;
 		}
 
@@ -236,7 +243,8 @@
 		};
 		const b = basis(v.lon, v.lat);
 		gl.draw(v, b, cur.dim, dpr, phone ? 0.1 : 0);
-		overlay(v, b);
+		// на телефоне слой SVG с подписями в перелёте не пересчитываем: он скрыт до посадки
+		if (!(phone && tw)) overlay(v, b);
 
 		if ((moving || drifting) && visible) raf = requestAnimationFrame(frame);
 		else last = 0;
@@ -387,12 +395,13 @@
 {#if failed}
 	<HeroMap {mode} {paused} />
 {:else}
-	<div class="globe" class:ready class:phone class:zoomed={mode === 'gorod'} class:paused bind:this={host} use:measure>
+	<div class="globe" class:ready class:phone class:flying class:zoomed={mode === 'gorod'} class:paused bind:this={host} use:measure>
 		<canvas bind:this={canvas}></canvas>
 
 		{#if ov && ready}
 			<svg aria-hidden="true">
-				{#key arcMode}
+				<!-- на телефоне дуги заново вычерчиваются после посадки -->
+				{#key phone && flying ? null : arcMode}
 					<g class="arcs">
 						{#each ov.arcs as a, i (a.to)}
 							<path class="halo" d={a.d} style:--i={i} />
@@ -527,6 +536,26 @@
 	.phone svg,
 	.phone .labels {
 		clip-path: inset(8%);
+		transition: opacity 300ms var(--ease-out);
+	}
+
+	/* перелёт на телефоне: летит только шар, слой с линиями и подписями не рисуется вовсе */
+	.phone.flying svg,
+	.phone.flying .labels {
+		visibility: hidden;
+		opacity: 0;
+		transition: none;
+	}
+
+	/* после посадки слой проявляется целиком: отдельные задержки подписей не нужны */
+	.phone.zoomed .labels .city,
+	.phone.zoomed .labels .ringname,
+	.phone.zoomed .labels .exit {
+		animation: none;
+	}
+
+	.phone.zoomed .scheme {
+		transition-delay: 0ms;
 	}
 
 	/* подпись едет своим слоем: сдвиг не перерисовывает тени остальных */
@@ -922,6 +951,15 @@
 		.paused .wave,
 		.paused .town i {
 			animation-play-state: paused;
+		}
+
+		/* на телефоне дуги чертятся сразу после посадки */
+		.phone .arc {
+			animation-delay: calc(var(--i) * 40ms);
+		}
+
+		.phone .halo {
+			animation-delay: calc(200ms + var(--i) * 40ms);
 		}
 	}
 
