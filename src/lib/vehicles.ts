@@ -17,7 +17,7 @@ export type VehicleGeom = {
 	/** Верхняя кромка платформы трала. */
 	deck?: Point[];
 	wheels: { x: number; r: number }[];
-	/** Где стоит груз. */
+	/** Где стоит груз: у передней стенки кузова, чтобы груз длиной в кузов рисовался ровно в нём. */
 	cargo: { x: number; floor: number };
 };
 
@@ -51,14 +51,14 @@ const euro: VehicleGeom = {
 		{ x: 13.85, r: 0.52 },
 		{ x: 15.2, r: 0.52 }
 	],
-	cargo: { x: 3.25, floor: 1.25 }
+	cargo: { x: 3.1, floor: 1.25 }
 };
 
 export const vehicles: Record<VehicleId, VehicleGeom> = {
 	gazel: {
 		id: 'gazel',
 		name: 'Газель',
-		total: 6.5,
+		total: 8.4,
 		cab: [
 			[0, 0.45],
 			[0, 1.15],
@@ -73,18 +73,18 @@ export const vehicles: Record<VehicleId, VehicleGeom> = {
 			[2.0, 2.0],
 			[2.0, 1.4]
 		],
-		chassis: [2.15, 6.5, 0.6, 0.95],
-		body: { x: 2.3, floor: 0.95, l: 4.2, h: 2.0 },
+		chassis: [2.15, 8.4, 0.6, 0.95],
+		body: { x: 2.3, floor: 0.95, l: 6, h: 2.0 },
 		wheels: [
 			{ x: 1.05, r: 0.36 },
-			{ x: 5.2, r: 0.36 }
+			{ x: 6.9, r: 0.36 }
 		],
-		cargo: { x: 2.42, floor: 0.95 }
+		cargo: { x: 2.3, floor: 0.95 }
 	},
 	five: {
 		id: 'five',
 		name: '5-тонник',
-		total: 8.3,
+		total: 9.4,
 		cab: [
 			[0, 0.55],
 			[0, 2.55],
@@ -98,13 +98,13 @@ export const vehicles: Record<VehicleId, VehicleGeom> = {
 			[1.2, 2.5],
 			[1.2, 1.6]
 		],
-		chassis: [1.9, 8.3, 0.75, 1.15],
-		body: { x: 2.1, floor: 1.15, l: 6.2, h: 2.4 },
+		chassis: [1.9, 9.4, 0.75, 1.15],
+		body: { x: 2.1, floor: 1.15, l: 7.3, h: 2.4 },
 		wheels: [
 			{ x: 1.1, r: 0.47 },
-			{ x: 6.6, r: 0.47 }
+			{ x: 7.5, r: 0.47 }
 		],
-		cargo: { x: 2.25, floor: 1.15 }
+		cargo: { x: 2.1, floor: 1.15 }
 	},
 	euro,
 	sbor: { ...euro, id: 'sbor', name: 'Сборный рейс' },

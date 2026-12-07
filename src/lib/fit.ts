@@ -1,5 +1,5 @@
 import type { DivisionId, VehicleId } from './content/types';
-import { ru } from './vehicles';
+import { ru, vehicles } from './vehicles';
 
 export type CargoInput = { mass: number; l: number; w: number; h: number; shared: boolean };
 
@@ -21,6 +21,7 @@ export type FitResult = {
   Ориентиры для предварительного подбора.
   Масса, объём и длина кузова взяты со страниц услуг Трансофф; высота кузова газели и 5-тонника —
   типовые значения. Нормы габарита (2,55 × 4 × 20 м) — общее правило для автопоезда.
+  Кузова на схемах в vehicles.ts нарисованы по этим же размерам: меняя одно, меняйте и другое.
   Итог всегда подтверждает логист.
 */
 const BOX = {
@@ -30,8 +31,9 @@ const BOX = {
 } as const;
 
 /** Высота платформы низкорамного трала, от неё считается запас до 4 м. */
-const DECK = 0.9;
-const GAUGE = { w: 2.55, h: 4 - DECK, l: 13.6, mass: 22 };
+const DECK = vehicles.tral.cargo.floor;
+/** Длина: груз начинается на платформе трала, а весь автопоезд должен уложиться в 20 м. */
+const GAUGE = { w: 2.55, h: 4 - DECK, l: Math.round((20 - vehicles.tral.cargo.x) * 10) / 10, mass: 22 };
 
 function limits(input: CargoInput, max: { mass: number; l: number; w: number; h: number }): Limit[] {
 	return [
