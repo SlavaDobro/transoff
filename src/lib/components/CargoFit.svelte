@@ -27,14 +27,18 @@
 	let h = $state(2.1);
 	let shared = $state(false);
 
-	const clamp = (n: number, min: number, max: number) =>
-		Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
+	/** Последние нормальные значения: пока поле стёрто или число не дописано, подбор не прыгает. */
+	const last = { mass: 4.5, l: 3.2, w: 2, h: 2.1 };
+	const num = (key: keyof typeof last, v: number, min: number, max: number) => {
+		if (typeof v === 'number' && Number.isFinite(v) && v > 0) last[key] = v;
+		return Math.min(max, Math.max(min, last[key]));
+	};
 
 	const input = $derived({
-		mass: clamp(mass, 0.1, 200),
-		l: clamp(l, 0.2, 30),
-		w: clamp(w, 0.2, 8),
-		h: clamp(h, 0.2, 7),
+		mass: num('mass', mass, 0.1, 200),
+		l: num('l', l, 0.2, 30),
+		w: num('w', w, 0.2, 8),
+		h: num('h', h, 0.2, 7),
 		shared
 	});
 	const result = $derived(pickVehicle(input));
@@ -79,7 +83,7 @@
 {#if head}
 	<div class="top">
 		{@render head()}
-		<FitScale mass={input.mass} />
+		<FitScale mass={input.mass} vehicle={result.vehicle} />
 	</div>
 {/if}
 

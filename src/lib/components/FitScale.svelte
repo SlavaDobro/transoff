@@ -1,8 +1,10 @@
 <script lang="ts">
 	import Vehicle from './Vehicle.svelte';
 	import { ru, vehicles } from '#lib/vehicles.ts';
+	import type { VehicleId } from '#lib/content/types.ts';
 
-	let { mass }: { mass: number } = $props();
+	/** vehicle: машина, которую выбрал подбор. Шкала горит до её класса, даже если груз лёгкий, но крупный. */
+	let { mass, vehicle }: { mass: number; vehicle?: VehicleId } = $props();
 
 	/*
 	  Шкала массы для подбора машины: дорожка огней, вдоль неё стоят машины по классам.
@@ -23,17 +25,21 @@
 	const widest = drawW('tral');
 
 	const step = 100 / classes.length;
-	const index = $derived(mass <= 1.5 ? 0 : mass <= 5 ? 1 : mass <= 20 ? 2 : 3);
+	const byMass = $derived(mass <= 1.5 ? 0 : mass <= 5 ? 1 : mass <= 20 ? 2 : 3);
+	const picked = $derived(classes.findIndex((c) => c.id === vehicle));
+	// крупный груз поднимает класс выше массы; сборный рейс идёт по массе
+	const index = $derived(Math.max(byMass, picked));
 	const x = $derived.by(() => {
 		const c = classes[index];
-		const t = Math.min(1, Math.max(0, (mass - c.from) / (c.to - c.from)));
+		// масса меньше класса машины: огонёк встаёт в начале её отрезка, а не на границе
+		const t = index > byMass ? 0.12 : Math.min(1, Math.max(0, (mass - c.from) / (c.to - c.from)));
 		return index * step + t * step;
 	});
 	// у краёв бирка с массой сдвигается внутрь, чтобы не вылезать за шкалу
 	const shift = $derived(x < 8 ? -14 : x > 92 ? -86 : -50);
 </script>
 
-<figure class="scale" style:--x="{x}%" role="img" aria-label="Масса {ru(mass)} т, класс машины {classes[index].label}">
+<figure class="scale" style:--x="{x}%" role="img" aria-label="Масса {ru(mass)} т, машина: {classes[index].label}">
 	<ol class="lane" aria-hidden="true">
 		{#each classes as c, i (c.id)}
 			<li class:on={i === index}>

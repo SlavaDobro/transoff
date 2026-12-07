@@ -45,6 +45,23 @@ function limits(input: CargoInput, max: { mass: number; l: number; w: number; h:
 const fits = (i: CargoInput, b: { mass: number; l: number; w: number; h: number }) =>
 	i.mass <= b.mass && i.l <= b.l && i.w <= b.w && i.h <= b.h;
 
+const INTO = { gazel: 'газель', five: '5-тонник', euro: 'еврофуру' } as const;
+type BoxId = keyof typeof BOX;
+
+/**
+ * Почему не подошла машина на класс меньше, если по массе она годится: иначе непонятно,
+ * отчего при массе 1 т подбор показывает 5-тонник.
+ */
+function tooBig(input: CargoInput, id: BoxId): string[] {
+	const b = BOX[id];
+	if (input.mass > b.mass) return [];
+	const parts: string[] = [];
+	if (input.l > b.l) parts.push(`длина ${ru(input.l)} м, а кузов ${ru(b.l)} м`);
+	if (input.w > b.w) parts.push(`ширина ${ru(input.w)} м, а кузов ${ru(b.w)} м`);
+	if (input.h > b.h) parts.push(`высота ${ru(input.h)} м, а кузов ${ru(b.h)} м`);
+	return parts.length ? [`В ${INTO[id]} не помещается: ${parts.join('; ')}`] : [];
+}
+
 export function pickVehicle(input: CargoInput): FitResult {
 	if (input.shared && fits(input, BOX.five)) {
 		return {
@@ -81,7 +98,7 @@ export function pickVehicle(input: CargoInput): FitResult {
 			text: 'Для средней партии хватит 5-тонника. Фура здесь будет идти полупустой.',
 			href: '/mezhgorod/5-tonn',
 			link: 'Перевозки до 5 тонн',
-			reasons: [],
+			reasons: tooBig(input, 'gazel'),
 			limits: limits(input, BOX.five)
 		};
 	}
@@ -94,7 +111,7 @@ export function pickVehicle(input: CargoInput): FitResult {
 			text: 'Груз помещается в стандартный полуприцеп: до 20 тонн и 33 европаллет в одной машине.',
 			href: '/mezhgorod/evrofura',
 			link: 'Перевозки еврофурой',
-			reasons: [],
+			reasons: tooBig(input, 'five'),
 			limits: limits(input, BOX.euro)
 		};
 	}
@@ -116,7 +133,7 @@ export function pickVehicle(input: CargoInput): FitResult {
 			text: 'В обычный кузов груз не помещается, но на низкорамном трале автопоезд, вероятно, остаётся в габарите. Тогда специальное разрешение не требуется.',
 			href: '/negabarit/perevozka-tehniki',
 			link: 'Перевозка техники на трале',
-			reasons: [],
+			reasons: tooBig(input, 'euro'),
 			limits: limits(input, GAUGE)
 		};
 	}
