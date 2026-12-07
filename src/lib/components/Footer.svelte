@@ -88,7 +88,7 @@
 		align-items: center;
 		gap: 0.6rem;
 		min-height: 2.75rem;
-		font-size: 1.25rem;
+		font-size: 1.375rem;
 		color: #fff;
 	}
 

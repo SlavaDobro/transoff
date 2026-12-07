@@ -195,7 +195,7 @@
 		gap: 0.6rem;
 		margin-right: auto;
 		min-height: 2.75rem;
-		font-size: 1.125rem;
+		font-size: 1.25rem;
 	}
 
 	.primary {

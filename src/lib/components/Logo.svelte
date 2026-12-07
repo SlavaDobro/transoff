@@ -1,45 +1,56 @@
 <script lang="ts">
 	/*
 	  Логотип Transoff в системе «Огни». Основа — фирменный знак с transoff.ru: стопка летящих
-	  листов и A без перекладины с синей ногой. Листы повторяют контур оригинала
-	  со ступенькой-стрелкой: передний белый, задние серо-голубые из палитры сайта. Название набрано шрифтом сайта.
+	  листов со ступенькой-стрелкой и A без перекладины с синей ногой. Название набрано шрифтом сайта.
+
+	  Знак стоит в строке названия как первая буква: передний лист ровно высоты заглавных,
+	  его верх на линии верха букв, нижний угол на линии букв. Задние листы уходят ниже и левее,
+	  как след движения, а при наведении на ссылку отъезжают ещё немного: стопка летит.
 	  Логотип стоит на тёмном фоне (шапка, меню, подвал).
 	*/
 	let { tagline = false }: { tagline?: boolean } = $props();
 </script>
 
-<span class="logo-art" class:with-tagline={tagline}>
-	<!-- фирменный знак transoff.ru: три листа со ступенькой-стрелкой на левом крае, каждый следующий левее и ниже -->
-	<svg class="mark" viewBox="0 0 109 71" width="43" height="28" aria-hidden="true">
-		<path class="sheet back" d="M19 14L85 12L42 70L9 61L18 47L1 48.5Z" />
-		<path class="sheet mid" d="M31 9L97 7L54 65L21 56L30 42L13 43.5Z" />
-		<path class="sheet front" d="M42 3L108 1L65 59L32 50L41 36L24 37.5Z" />
-	</svg>
-	<span class="text">
-		<span class="word" aria-hidden="true"
-			>TR<svg class="a" viewBox="0 0 69 70"
-				><path class="a-left" d="M28 0H41L13 70H0Z" /><path class="a-right" d="M28 0H41L69 70H56Z" /></svg
-			>NSOFF</span
-		>
-		{#if tagline}<span class="tagline">С заботой о вашем грузе</span>{/if}
-	</span>
+<span class="logo-art">
+	<span class="word" aria-hidden="true"
+		><svg class="mark" viewBox="0 0 109 71"
+			><path class="sheet back" d="M19 14L85 12L42 70L9 61L18 47L1 48.5Z" /><path
+				class="sheet mid"
+				d="M31 9L97 7L54 65L21 56L30 42L13 43.5Z"
+			/><path class="sheet front" d="M42 3L108 1L65 59L32 50L41 36L24 37.5Z" /></svg
+		>TR<svg class="a" viewBox="0 0 69 70"
+			><path class="a-left" d="M28 0H41L13 70H0Z" /><path class="a-right" d="M28 0H41L69 70H56Z" /></svg
+		>NSOFF</span
+	>
+	{#if tagline}<span class="tagline"><span>С заботой о вашем грузе</span></span>{/if}
 </span>
 
 <style>
 	.logo-art {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.55em;
+		display: inline-grid;
+		gap: 0.3em;
 		font-family: var(--font-display);
 		line-height: 1;
 		color: #fff;
 	}
 
-	/* размер в пикселях, а не от шрифта: при дробном размере края знака размываются */
+	.word {
+		font-weight: 500;
+		letter-spacing: 0.14em;
+		white-space: nowrap;
+	}
+
+	/*
+	  Знак в единицах шрифта: передний лист (58 из 71 единицы рисунка) равен высоте заглавных Jost, 0,7 em.
+	  Его нижний угол лежит на 12 единиц выше низа рисунка, поэтому рисунок опущен под строку на 0,145 em.
+	*/
 	.mark {
-		flex: none;
-		width: 43px;
-		height: 28px;
+		display: inline-block;
+		width: 1.315em;
+		height: 0.857em;
+		margin-right: 0.3em;
+		vertical-align: -0.145em;
+		overflow: visible;
 	}
 
 	/* задние листы серо-голубые, как серые листы оригинала, но из палитры сайта */
@@ -53,17 +64,6 @@
 
 	.sheet.front {
 		fill: #fff;
-	}
-
-	.text {
-		display: grid;
-		gap: 0.45em;
-	}
-
-	.word {
-		font-weight: 500;
-		letter-spacing: 0.14em;
-		white-space: nowrap;
 	}
 
 	/* A без перекладины: левая нога синяя, как на фирменном знаке; размеры и толщина штриха по заглавным Jost */
@@ -83,10 +83,31 @@
 		fill: currentColor;
 	}
 
+	/* слоган начинается под буквой T: отступ равен знаку с зазором */
 	.tagline {
+		padding-left: 1.615em;
+	}
+
+	.tagline span {
 		font-size: 0.62em;
 		font-weight: 400;
 		letter-spacing: 0.02em;
 		color: var(--color-haze);
+	}
+
+	/* при наведении на ссылку задние листы отлетают дальше: смещение в единицах рисунка */
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.sheet.mid,
+		.sheet.back {
+			transition: translate 250ms var(--ease-out);
+		}
+
+		:global(a:hover) .sheet.mid {
+			translate: -5px 2.5px;
+		}
+
+		:global(a:hover) .sheet.back {
+			translate: -10px 5px;
+		}
 	}
 </style>
