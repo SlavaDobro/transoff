@@ -86,6 +86,7 @@ uniform sampler2D uBase;
 uniform sampler2D uRu;
 uniform vec4 uRect;
 uniform float uDim;
+uniform float uEdge;
 out vec4 o;
 const float PI = 3.14159265359;
 
@@ -99,7 +100,13 @@ void main() {
 	// ореол атмосферы вокруг шара
 	float halo = exp(-max(d - 1.0, 0.0) * 14.0) * 0.5 * smoothstep(1.0 - aa, 1.0 + aa, d);
 	vec3 haloCol = vec3(0.43, 0.62, 1.0);
-	if (d > 1.0 + aa) { o = vec4(haloCol * halo, halo); return; }
+	// на телефоне края поля гаснут здесь, а не CSS-маской: маска пересчитывается каждый кадр
+	float edge = 1.0;
+	if (uEdge > 0.0) {
+		vec2 e = min(p, uRes - p) / (uRes * uEdge);
+		edge = clamp(e.x, 0.0, 1.0) * clamp(e.y, 0.0, 1.0);
+	}
+	if (d > 1.0 + aa) { o = vec4(haloCol * halo, halo) * edge; return; }
 
 	vec3 nv = vec3(q, sqrt(max(0.0, 1.0 - d * d)));
 	vec3 w = uRot * nv;
@@ -131,12 +138,13 @@ void main() {
 	c = mix(c, vec3(0.02, 0.05, 0.17), uDim * 0.94);
 
 	float m = smoothstep(1.0 + aa, 1.0 - aa, d);
-	o = vec4(c * m + haloCol * halo * (1.0 - m), m + halo * (1.0 - m));
+	o = vec4(c * m + haloCol * halo * (1.0 - m), m + halo * (1.0 - m)) * edge;
 }`;
 
 export type Globe = {
 	ready: Promise<void>;
-	draw: (v: View, b: Basis, dim: number, dpr: number) => void;
+	/** edge: доля поля, на которой гаснут края (0 — без растушёвки, её делает CSS). */
+	draw: (v: View, b: Basis, dim: number, dpr: number, edge?: number) => void;
 	resize: (w: number, h: number) => void;
 	dispose: () => void;
 };
@@ -144,7 +152,7 @@ export type Globe = {
 export const RU_RECT = [17, 197, 39, 83] as const;
 
 /** Возвращает null, если WebGL2 недоступен: тогда показываем плоскую карту. */
-export function createGlobe(canvas: HTMLCanvasElement, base: string, ru: string): Globe | null {
+export function createGlobe(canvas: HTMLCanvasElement, base: string, ru: string, anisotropy = 8): Globe | null {
 	const gl = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: true, alpha: true });
 	if (!gl) return null;
 
@@ -184,7 +192,8 @@ export function createGlobe(canvas: HTMLCanvasElement, base: string, ru: string)
 		base: u('uBase'),
 		ru: u('uRu'),
 		rect: u('uRect'),
-		dim: u('uDim')
+		dim: u('uDim'),
+		edge: u('uEdge')
 	};
 	gl.uniform1i(U.base, 0);
 	gl.uniform1i(U.ru, 1);
@@ -205,7 +214,7 @@ export function createGlobe(canvas: HTMLCanvasElement, base: string, ru: string)
 				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeatX ? gl.REPEAT : gl.CLAMP_TO_EDGE);
 				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-				if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+				if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, anisotropy);
 				resolve();
 			};
 			img.onerror = () => reject(new Error('texture ' + src));
@@ -221,12 +230,13 @@ export function createGlobe(canvas: HTMLCanvasElement, base: string, ru: string)
 			canvas.height = h;
 			gl.viewport(0, 0, w, h);
 		},
-		draw(v, b, dim, dpr) {
+		draw(v, b, dim, dpr, edge = 0) {
 			gl.uniform2f(U.res, canvas.width, canvas.height);
 			gl.uniform2f(U.center, v.cx * dpr, v.cy * dpr);
 			gl.uniform1f(U.r, v.r * dpr);
 			gl.uniformMatrix3fv(U.rot, false, [...b.east, ...b.north, ...b.center]);
 			gl.uniform1f(U.dim, dim);
+			gl.uniform1f(U.edge, edge);
 			gl.clearColor(0, 0, 0, 0);
 			gl.clear(gl.COLOR_BUFFER_BIT);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);

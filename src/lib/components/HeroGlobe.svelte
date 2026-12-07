@@ -133,6 +133,12 @@
 	let last = 0;
 	let gl: Globe | null = null;
 	let dpr = 1;
+	/**
+	 * Телефон: шар рисуется в 1,5 плотности вместо 2, края гаснут в шейдере вместо CSS-маски,
+	 * подписи двигаются отдельными слоями. Иначе смена режима идёт рывками.
+	 */
+	let phone = $state(false);
+	const pixelRatio = () => Math.min(phone ? 1.5 : 2, devicePixelRatio || 1);
 
 	const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 	const fade = (z: number) => Math.min(1, Math.max(0, (z - 0.04) / 0.18));
@@ -229,7 +235,7 @@
 			cy: box.h / 2 + cur.oy
 		};
 		const b = basis(v.lon, v.lat);
-		gl.draw(v, b, cur.dim, dpr);
+		gl.draw(v, b, cur.dim, dpr, phone ? 0.1 : 0);
 		overlay(v, b);
 
 		if ((moving || drifting) && visible) raf = requestAnimationFrame(frame);
@@ -323,7 +329,8 @@
 		const ro = new ResizeObserver(() => {
 			box = { w: node.clientWidth, h: node.clientHeight };
 			wide = innerWidth >= 1024;
-			dpr = Math.min(2, devicePixelRatio || 1);
+			phone = matchMedia('(max-width: 47.99rem)').matches;
+			dpr = pixelRatio();
 			gl?.resize(Math.round(box.w * dpr), Math.round(box.h * dpr));
 			start();
 		});
@@ -333,13 +340,14 @@
 
 	onMount(() => {
 		reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		phone = matchMedia('(max-width: 47.99rem)').matches;
 		if (!canvas) return;
-		gl = createGlobe(canvas, url('/map/globe-base.webp'), url('/map/globe-ru.webp'));
+		gl = createGlobe(canvas, url('/map/globe-base.webp'), url('/map/globe-ru.webp'), phone ? 4 : 8);
 		if (!gl) {
 			failed = true;
 			return;
 		}
-		dpr = Math.min(2, devicePixelRatio || 1);
+		dpr = pixelRatio();
 		gl.resize(Math.round(box.w * dpr), Math.round(box.h * dpr));
 		gl.ready.then(
 			() => {
@@ -379,7 +387,7 @@
 {#if failed}
 	<HeroMap {mode} {paused} />
 {:else}
-	<div class="globe" class:ready class:zoomed={mode === 'gorod'} class:paused bind:this={host} use:measure>
+	<div class="globe" class:ready class:phone class:zoomed={mode === 'gorod'} class:paused bind:this={host} use:measure>
 		<canvas bind:this={canvas}></canvas>
 
 		{#if ov && ready}
@@ -508,6 +516,23 @@
 		-webkit-mask-composite: source-in;
 		mask-image: var(--fade-x), var(--fade-y);
 		mask-composite: intersect;
+	}
+
+	/* телефон: без маски на всём поле; холст гаснет к краям сам, подписи и дуги обрезаны по площадке */
+	.globe.phone {
+		-webkit-mask-image: none;
+		mask-image: none;
+	}
+
+	.phone svg,
+	.phone .labels {
+		clip-path: inset(8%);
+	}
+
+	/* подпись едет своим слоем: сдвиг не перерисовывает тени остальных */
+	.phone .city,
+	.phone .hub {
+		will-change: transform;
 	}
 
 	canvas {
