@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Logo from './Logo.svelte';
 	import { url } from '#lib/url.ts';
 	import { page } from '$app/state';
 	import type { Nav } from '#lib/content/site.ts';
@@ -12,7 +13,7 @@
 	<div class="wrap">
 		<div class="top">
 			<div class="brand">
-				<a class="logo" href={url('/')} aria-label="TRANSOFF, на главную"><span class="mark" aria-hidden="true">T</span>TRANSOFF</a>
+				<a class="logo" href={url('/')} aria-label="TRANSOFF, на главную"><Logo tagline /></a>
 				<p>Транспортно-логистическая компания для юридических лиц. Перевозки по России и СНГ.</p>
 				<a class="phone nums" href={nav.company.phoneHref}>{nav.company.phone}</a>
 				<a class="link" href="mailto:{nav.company.email}">{nav.company.email}</a>
@@ -87,25 +88,8 @@
 		align-items: center;
 		gap: 0.6rem;
 		min-height: 2.75rem;
-		font-family: var(--font-display);
-		font-weight: 500;
-		font-size: 1.125rem;
-		line-height: 1;
-		letter-spacing: 0.14em;
+		font-size: 1.25rem;
 		color: #fff;
-	}
-
-	.mark {
-		display: grid;
-		place-items: center;
-		width: 2.125rem;
-		height: 2.125rem;
-		border-radius: 0.45rem;
-		background: #fff;
-		color: var(--color-navy);
-		font-weight: 600;
-		font-size: 1.375rem;
-		letter-spacing: 0;
 	}
 
 	.phone {

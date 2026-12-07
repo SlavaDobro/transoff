@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Logo from './Logo.svelte';
 	import { route, url } from '#lib/url.ts';
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
@@ -61,8 +62,7 @@
 <header class="header on-dark" class:solid={scrolled || megaOpen}>
 	<div class="wrap bar">
 		<a class="logo" href={url('/')} aria-label="TRANSOFF, на главную">
-			<span class="mark" aria-hidden="true">T</span>
-			<span class="word">TRANSOFF</span>
+			<Logo />
 		</a>
 
 		<nav
@@ -134,8 +134,7 @@
 <dialog bind:this={dialog} class="menu on-dark" aria-label="Меню сайта">
 	<div class="menu-bar wrap">
 		<a class="logo" href={url('/')} aria-label="TRANSOFF, на главную">
-			<span class="mark" aria-hidden="true">T</span>
-			<span class="word">TRANSOFF</span>
+			<Logo />
 		</a>
 		<button class="close" type="button" onclick={() => dialog?.close()}>Закрыть</button>
 	</div>
@@ -195,24 +194,8 @@
 		align-items: center;
 		gap: 0.6rem;
 		margin-right: auto;
-		font-family: var(--font-display);
-		font-weight: 500;
+		min-height: 2.75rem;
 		font-size: 1.125rem;
-		line-height: 1;
-		letter-spacing: 0.14em;
-	}
-
-	.mark {
-		display: grid;
-		place-items: center;
-		width: 2.125rem;
-		height: 2.125rem;
-		border-radius: 0.45rem;
-		background: #fff;
-		color: var(--color-navy);
-		font-weight: 500;
-		font-size: 1.375rem;
-		letter-spacing: 0;
 	}
 
 	.primary {
