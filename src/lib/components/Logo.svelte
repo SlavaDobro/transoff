@@ -9,10 +9,11 @@
 </script>
 
 <span class="logo-art" class:with-tagline={tagline}>
-	<svg class="mark" viewBox="0 0 54 30" aria-hidden="true">
-		<path class="sheet back" d="M16 8H42L30 28H4Z" />
-		<path class="sheet mid" d="M21 5H47L35 25H9Z" />
-		<path class="sheet front" d="M26 2H52L40 22H14Z" />
+	<!-- знак на пиксельной сетке 47×24: горизонтальные края попадают ровно в пиксели, листы не перекрываются -->
+	<svg class="mark" viewBox="0 0 47 24" width="47" height="24" aria-hidden="true">
+		<path class="sheet back" d="M3.5 21H26.5L24.57 24H1.57Z" />
+		<path class="sheet mid" d="M9.71 16H32.71L30.79 19H7.79Z" />
+		<path class="sheet front" d="M23 0H46L37 14H14Z" />
 	</svg>
 	<span class="text">
 		<span class="word" aria-hidden="true"
@@ -34,11 +35,11 @@
 		color: #fff;
 	}
 
+	/* размер в пикселях, а не от шрифта: при дробном размере края знака размываются */
 	.mark {
 		flex: none;
-		width: 2.4em;
-		height: auto;
-		overflow: visible;
+		width: 47px;
+		height: 24px;
 	}
 
 	.sheet.back {
