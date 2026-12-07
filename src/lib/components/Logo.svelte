@@ -1,19 +1,19 @@
 <script lang="ts">
 	/*
 	  Логотип Transoff в системе «Огни». Основа — фирменный знак с transoff.ru: стопка летящих
-	  листов и A без перекладины с синей ногой. Листы окрашены как огни сайта: задний кобальтовый,
-	  средний светло-синий, передний белый. Название набрано шрифтом сайта.
+	  листов и A без перекладины с синей ногой. Листы повторяют контур оригинала
+	  со ступенькой-стрелкой: передний белый, задние серо-голубые из палитры сайта. Название набрано шрифтом сайта.
 	  Логотип стоит на тёмном фоне (шапка, меню, подвал).
 	*/
 	let { tagline = false }: { tagline?: boolean } = $props();
 </script>
 
 <span class="logo-art" class:with-tagline={tagline}>
-	<!-- знак на пиксельной сетке 47×24: горизонтальные края попадают ровно в пиксели, листы не перекрываются -->
-	<svg class="mark" viewBox="0 0 47 24" width="47" height="24" aria-hidden="true">
-		<path class="sheet back" d="M3.5 21H26.5L24.57 24H1.57Z" />
-		<path class="sheet mid" d="M9.71 16H32.71L30.79 19H7.79Z" />
-		<path class="sheet front" d="M23 0H46L37 14H14Z" />
+	<!-- фирменный знак transoff.ru: три листа со ступенькой-стрелкой на левом крае, каждый следующий левее и ниже -->
+	<svg class="mark" viewBox="0 0 109 71" width="43" height="28" aria-hidden="true">
+		<path class="sheet back" d="M19 14L85 12L42 70L9 61L18 47L1 48.5Z" />
+		<path class="sheet mid" d="M31 9L97 7L54 65L21 56L30 42L13 43.5Z" />
+		<path class="sheet front" d="M42 3L108 1L65 59L32 50L41 36L24 37.5Z" />
 	</svg>
 	<span class="text">
 		<span class="word" aria-hidden="true"
@@ -38,16 +38,17 @@
 	/* размер в пикселях, а не от шрифта: при дробном размере края знака размываются */
 	.mark {
 		flex: none;
-		width: 47px;
-		height: 24px;
+		width: 43px;
+		height: 28px;
 	}
 
+	/* задние листы серо-голубые, как серые листы оригинала, но из палитры сайта */
 	.sheet.back {
-		fill: var(--color-road);
+		fill: var(--color-edge);
 	}
 
 	.sheet.mid {
-		fill: var(--color-sky);
+		fill: #c3cee6;
 	}
 
 	.sheet.front {
