@@ -244,7 +244,7 @@
 	</button>
 {/snippet}
 
-<section class="lead-section" id="raschet" aria-labelledby="raschet-title">
+<section class="lead-section" id="raschet" aria-labelledby="raschet-title" data-dock-hide>
 	<div class="wrap grid">
 		<div class="intro">
 			<h2 class="display h-section" id="raschet-title">Рассчитать перевозку</h2>

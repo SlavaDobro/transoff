@@ -9,7 +9,7 @@
 	const year = new Date().getFullYear();
 </script>
 
-<footer class="footer on-dark">
+<footer class="footer on-dark" data-dock-hide>
 	<div class="wrap">
 		<div class="top">
 			<div class="brand">
@@ -27,6 +27,10 @@
 						<ul>
 							{#each list as s (s.path)}
 								<li><a href={url(`/${s.path}`)}>{s.title}</a></li>
+							{:else}
+								{#each d.points as point (point)}
+									<li class="point">{point}</li>
+								{/each}
 							{/each}
 							{#if d.phone}
 								<li class="direct">
@@ -131,6 +135,9 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 2.75rem;
+		/* длинное название в две строки не слипается с соседним */
+		padding-block: 0.35rem;
+		line-height: 1.35;
 		transition: color 150ms var(--ease-out);
 	}
 
@@ -138,6 +145,12 @@
 		.column li a:hover {
 			color: #fff;
 		}
+	}
+
+	.point {
+		padding-block: 0.3rem;
+		line-height: 1.4;
+		color: var(--color-haze);
 	}
 
 	.direct {

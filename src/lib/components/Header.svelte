@@ -150,6 +150,13 @@
 							<li><a href={url(`/${s.path}`)}>{s.title}</a></li>
 						{/each}
 					</ul>
+				{:else}
+					<!-- у города нет отдельных услуг: коротко о том, что он даёт -->
+					<ul class="menu-points">
+						{#each d.points as point (point)}
+							<li>{point}</li>
+						{/each}
+					</ul>
 				{/if}
 			</section>
 		{/each}
@@ -160,8 +167,9 @@
 			{/each}
 		</ul>
 
+		<!-- звонок и расчёт всегда внизу меню, сколько бы его ни листали -->
 		<div class="menu-contact">
-			<a class="menu-phone nums" href={nav.company.phoneHref}>{nav.company.phone}</a>
+			<a class="btn btn-ghost menu-phone nums" href={nav.company.phoneHref}>{nav.company.phone}</a>
 			<a class="btn btn-light" href="#raschet" onclick={() => dialog?.close()}>Рассчитать перевозку</a>
 		</div>
 	</div>
@@ -428,7 +436,7 @@
 	.menu-body {
 		display: grid;
 		gap: 2rem;
-		padding-block: 1rem 2.5rem;
+		padding-block: 1rem 0;
 	}
 
 	.menu-body section {
@@ -464,22 +472,45 @@
 		font-weight: 500;
 	}
 
-	.menu-contact {
+	.menu-points {
 		display: grid;
-		gap: 1rem;
+		gap: 0.35rem;
+		padding-top: 0.25rem;
+		font-size: 0.9375rem;
+		line-height: 1.45;
+		color: var(--color-haze);
+	}
+
+	.menu-contact {
+		position: sticky;
+		bottom: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+		gap: 0.625rem;
+		margin-top: -1rem;
+		padding-block: 1rem calc(1rem + env(safe-area-inset-bottom));
+		background: var(--color-night);
+		box-shadow: 0 -1px 0 rgb(255 255 255 / 0.1), 0 -1.5rem 1.5rem -0.5rem var(--color-night);
+	}
+
+	.menu-contact .btn {
+		padding-inline: 0.75rem;
+		font-size: 0.9375rem;
 	}
 
 	.menu-phone {
-		font-family: var(--font-display);
-		font-weight: 330;
-		font-size: 2.25rem;
-		line-height: 1;
-		letter-spacing: -0.02em;
+		border-color: rgb(255 255 255 / 0.35);
+		white-space: nowrap;
 	}
 
 	@media (min-width: 40rem) {
 		.phone {
 			display: block;
+		}
+
+		/* на планшете кнопки не растягиваются во всю ширину */
+		.menu-contact {
+			grid-template-columns: repeat(2, 16rem);
 		}
 	}
 

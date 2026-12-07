@@ -4,6 +4,7 @@
 	import Header from '#lib/components/Header.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import LeadForm from '#lib/components/LeadForm.svelte';
+	import MobileDock from '#lib/components/MobileDock.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -21,6 +22,7 @@
 </main>
 <LeadForm />
 <Footer />
+<MobileDock />
 
 <style>
 	.skip {

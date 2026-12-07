@@ -29,6 +29,10 @@
 
 	let directions = $state<HTMLElement>();
 
+	/** На телефоне сначала видно шесть преимуществ, остальные по кнопке: список не растягивается на три экрана. */
+	const FIRST = 6;
+	let allAdvantages = $state(false);
+
 	onMount(() => {
 		if (!directions) return;
 		gsap.registerPlugin(ScrollTrigger);
@@ -123,14 +127,26 @@
 				</div>
 			{/each}
 		</dl>
-		<ul class="advantages">
-			{#each data.advantages as a (a.title)}
-				<li>
+		<ul class="advantages" id="advantages" class:open={allAdvantages}>
+			{#each data.advantages as a, i (a.title)}
+				<li class:extra={i >= FIRST}>
 					<h3>{a.title}</h3>
 					<p>{nbsp(a.text)}</p>
 				</li>
 			{/each}
 		</ul>
+		{#if data.advantages.length > FIRST}
+			<button
+				type="button"
+				class="more"
+				aria-expanded={allAdvantages}
+				aria-controls="advantages"
+				onclick={() => (allAdvantages = !allAdvantages)}
+			>
+				{allAdvantages ? 'Свернуть' : `Ещё ${data.advantages.length - FIRST} причин`}
+				<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" /></svg>
+			</button>
+		{/if}
 		<Clients />
 	</div>
 </section>
@@ -335,6 +351,49 @@
 		font-size: 0.9375rem;
 		line-height: 1.45;
 		color: var(--color-haze);
+	}
+
+	.more {
+		display: none;
+	}
+
+	@media (max-width: 47.99rem) {
+		.advantages:not(.open) .extra {
+			display: none;
+		}
+
+		.more {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.5rem;
+			min-height: 2.75rem;
+			margin-top: 0.5rem;
+			padding: 0 1.1rem;
+			border: 1px solid rgb(255 255 255 / 0.35);
+			border-radius: 999px;
+			font-weight: 500;
+			font-size: 0.9375rem;
+			transition: scale 150ms var(--ease-out);
+		}
+
+		.more:active {
+			scale: 0.96;
+		}
+
+		.more svg {
+			width: 1.1rem;
+			height: 1.1rem;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 1.6;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			transition: rotate 200ms var(--ease-out);
+		}
+
+		.more[aria-expanded='true'] svg {
+			rotate: 180deg;
+		}
 	}
 
 	/* порядок работы */

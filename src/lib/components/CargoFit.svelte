@@ -62,6 +62,42 @@
 		return () => mq.removeEventListener('change', update);
 	});
 
+	/*
+	  На телефоне рисунок машины стоит под полями, и, пока вводишь размеры, его не видно.
+	  Поэтому внизу экрана в это время висит плашка с силуэтом и итогом: она встаёт на место пульта
+	  и уходит, как только сам рисунок показался на экране.
+	*/
+	let form = $state<HTMLElement>();
+	let drawingEl = $state<HTMLElement>();
+	let formSeen = $state(false);
+	let drawingSeen = $state(false);
+	let stacked = $state(false);
+	const peek = $derived(stacked && formSeen && !drawingSeen);
+
+	$effect(() => {
+		if (!form || !drawingEl) return;
+		const mq = window.matchMedia('(max-width: 63.99rem)');
+		const update = () => (stacked = mq.matches);
+		update();
+		mq.addEventListener('change', update);
+		const io = new IntersectionObserver(
+			(entries) => {
+				for (const e of entries) {
+					if (e.target === form) formSeen = e.isIntersecting;
+					// край рисунка из-под полей не в счёт: нужна хотя бы половина
+					else drawingSeen = e.intersectionRatio >= 0.5;
+				}
+			},
+			{ rootMargin: '0px 0px -12% 0px', threshold: [0, 0.5, 1] }
+		);
+		io.observe(form);
+		io.observe(drawingEl);
+		return () => {
+			io.disconnect();
+			mq.removeEventListener('change', update);
+		};
+	});
+
 	function applyPreset(p: (typeof presets)[number]) {
 		mass = p.mass;
 		l = p.l;
@@ -88,7 +124,7 @@
 {/if}
 
 <div class="fit">
-	<form class="inputs" onsubmit={(e) => e.preventDefault()}>
+	<form class="inputs" bind:this={form} data-dock-hide onsubmit={(e) => e.preventDefault()}>
 		<div class="presets" role="group" aria-label="Примеры грузов">
 			{#each presets as p (p.label)}
 				<button
@@ -127,8 +163,19 @@
 		</label>
 	</form>
 
-	<div class="result" class:over={result.over}>
-		<div class="drawing">
+	<a class="peek on-dark" class:shown={peek} class:over={result.over} href="#fit-result" inert={!peek}>
+		<span class="peek-rig" aria-hidden="true">
+			<Vehicle id={result.vehicle} cargo={drawn.current} over={result.over} fit />
+		</span>
+		<span class="peek-text">
+			<span class="peek-label">Подбор машины</span>
+			<span class="peek-title">{result.title}</span>
+		</span>
+		<svg class="peek-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v11M5 10l5 5 5-5" /></svg>
+	</a>
+
+	<div class="result" class:over={result.over} id="fit-result">
+		<div class="drawing" bind:this={drawingEl}>
 			<Vehicle
 				id={result.vehicle}
 				cargo={drawn.current}
@@ -388,6 +435,103 @@
 		align-items: center;
 		gap: 0.875rem 1.5rem;
 		margin-top: 0.25rem;
+	}
+
+	/* плашка подбора: та же форма и то же место, что у пульта внизу экрана */
+	.peek {
+		position: fixed;
+		z-index: 30;
+		left: 0.75rem;
+		right: 0.75rem;
+		bottom: calc(0.75rem + env(safe-area-inset-bottom));
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-height: 4rem;
+		padding: 0.5rem 0.5rem 0.5rem 1rem;
+		border-radius: 1.25rem;
+		background: color-mix(in srgb, var(--color-night) 88%, transparent);
+		backdrop-filter: blur(14px) saturate(1.4);
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.12),
+			0 1.25rem 2.5rem -0.75rem rgb(3 8 30 / 0.55);
+		color: #fff;
+		opacity: 0;
+		visibility: hidden;
+		transition:
+			opacity 150ms var(--ease-out),
+			translate 150ms var(--ease-out),
+			visibility 0s 150ms;
+	}
+
+	.peek.shown {
+		opacity: 1;
+		visibility: visible;
+		transition:
+			opacity 250ms var(--ease-out),
+			translate 250ms var(--ease-out),
+			visibility 0s;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.peek {
+			translate: 0 0.75rem;
+		}
+
+		.peek.shown {
+			translate: 0 0;
+		}
+	}
+
+	/* силуэт машины с грузом в том же масштабе, что и большой рисунок */
+	.peek-rig {
+		flex: none;
+		width: 5.5rem;
+		color: #fff;
+		--vehicle-fill: var(--color-night);
+	}
+
+	.peek-rig :global(text),
+	.peek-rig :global(.dim) {
+		display: none;
+	}
+
+	.peek-text {
+		display: grid;
+		flex: 1;
+		min-width: 0;
+		line-height: 1.25;
+	}
+
+	.peek-label {
+		font-size: 0.75rem;
+		color: var(--color-haze);
+	}
+
+	.peek-title {
+		font-weight: 500;
+		font-size: 0.9375rem;
+		text-wrap: balance;
+	}
+
+	.peek-go {
+		flex: none;
+		width: 2.75rem;
+		height: 2.75rem;
+		padding: 0.75rem;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 0.1);
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	@media (min-width: 64rem) {
+		.peek {
+			display: none;
+		}
 	}
 
 	.top > :global(figure) {
