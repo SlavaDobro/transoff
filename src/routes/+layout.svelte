@@ -10,7 +10,8 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+	<!-- ?v= меняется вместе со знаком: браузеры подолгу держат старую иконку -->
+	<link rel="icon" href={url('/favicon.svg?v=3')} type="image/svg+xml" />
 </svelte:head>
 
 <a class="skip" href="#content">Перейти к содержанию</a>
