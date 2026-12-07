@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { route, url } from '#lib/url.ts';
 	/*
-	  Заявка на расчёт как путевой лист из трёх частей:
+	  Два вида заявки в одной карточке. «Быстрый расчёт»: маршрут, масса одной кнопкой и телефон.
+	  «Подробная заявка»: путевой лист из трёх частей:
 	  «Маршрут» (обязательно) — откуда и куда на линии маршрута, как шаги на сайте;
 	  «Груз» (по желанию) — огни показывают, сколько логист уже знает о грузе;
 	  «Связь» — нужен только телефон, остальное по желанию.
@@ -39,6 +40,12 @@
 	] as const;
 	type ContactId = (typeof CONTACTS)[number]['id'];
 
+	/** Масса в быстром расчёте: границы по машинам сайта, больше 20 т уже негабарит. */
+	const BANDS = ['до 1,5', 'до 5', 'до 10', 'до 20', 'больше 20'] as const;
+
+	let mode = $state<'quick' | 'full'>('quick');
+	let band = $state('');
+
 	let division = $state<DivisionId | ''>('');
 	let from = $state('');
 	let to = $state('');
@@ -68,6 +75,8 @@
 	// подбор транспорта выше по странице передаёт параметры груза
 	$effect(() => {
 		if (draft.division) division = draft.division;
+		// подбор уже знает груз: показываем подробную заявку, где эти поля есть
+		if (draft.mass || draft.dims || draft.cargo) mode = 'full';
 		if (draft.mass) mass = draft.mass;
 		if (draft.cargo) cargo = draft.cargo;
 		if (draft.dims) {
@@ -166,22 +175,24 @@
 		}
 		status = 'sending';
 		try {
+			const full = mode === 'full';
 			const response = await fetch(url('/api/lead'), {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({
-					division,
+					kind: mode,
+					division: !full && band === 'больше 20' && !division ? 'negabarit' : division,
 					from,
 					to,
-					cargo,
-					mass,
-					dims: dims(),
-					date,
-					details,
+					cargo: full ? cargo : '',
+					mass: full ? mass : band,
+					dims: full ? dims() : '',
+					date: full ? date : '',
+					details: full ? details : '',
 					phone,
-					name,
-					company: companyName,
-					contact,
+					name: full ? name : '',
+					company: full ? companyName : '',
+					contact: full ? contact : 'call',
 					consent,
 					website,
 					page: route(page.url.pathname)
@@ -205,6 +216,33 @@
 		document.getElementById('lead-from')?.focus();
 	}
 </script>
+
+{#snippet phoneField()}
+	<div class="cell">
+		<label class="lbl" for="lead-phone">Телефон</label>
+		<input
+			id="lead-phone"
+			class="field nums"
+			type="tel"
+			name="phone"
+			required
+			inputmode="tel"
+			autocomplete="tel"
+			placeholder="+7 (900) 000-00-00"
+			bind:value={phone}
+			onblur={formatPhone}
+			aria-invalid={!!errors.phone}
+			aria-describedby={errors.phone ? 'lead-phone-error' : undefined}
+		/>
+		{#if errors.phone}<span class="error" id="lead-phone-error">{errors.phone}</span>{/if}
+	</div>
+{/snippet}
+
+{#snippet submitButton()}
+	<button class="btn btn-primary" type="submit" disabled={status === 'sending'}>
+		{status === 'sending' ? 'Отправляем…' : mode === 'quick' ? 'Рассчитать стоимость' : 'Отправить заявку'}
+	</button>
+{/snippet}
 
 <section class="lead-section" id="raschet" aria-labelledby="raschet-title">
 	<div class="wrap grid">
@@ -248,7 +286,19 @@
 				<button class="btn btn-ghost" type="button" onclick={again}>Отправить ещё одну</button>
 			</div>
 		{:else}
-			<form class="form" novalidate onsubmit={submit}>
+			<form class="form" class:quick={mode === 'quick'} novalidate onsubmit={submit}>
+				<div class="mode" class:full={mode === 'full'} role="group" aria-label="Вид заявки">
+					<span class="mode-thumb" aria-hidden="true"></span>
+					<button type="button" aria-pressed={mode === 'quick'} onclick={() => (mode = 'quick')}>Быстрый расчёт</button>
+					<button type="button" aria-pressed={mode === 'full'} onclick={() => (mode = 'full')}>Подробная заявка</button>
+				</div>
+				<p class="mode-note">
+					{mode === 'quick'
+						? 'Маршрут, масса и телефон. Ставку назовём за 10 минут.'
+						: 'Груз, габариты и дата погрузки: первая ставка будет точнее.'}
+				</p>
+
+				{#if mode === 'full'}
 				<fieldset class="directions">
 					<legend class="lbl">Направление</legend>
 					<div class="direction-list">
@@ -260,10 +310,11 @@
 						{/each}
 					</div>
 				</fieldset>
+				{/if}
 
 				<!-- Маршрут -->
 				<fieldset class="part">
-					<legend class="part-title"><span>Маршрут</span> <span class="tag tag-need">обязательно</span></legend>
+					<legend class="part-title" class:visually-hidden={mode === 'quick'}><span>Маршрут</span> <span class="tag tag-need">обязательно</span></legend>
 
 					<div class="route" class:ready={routeReady}>
 						<div class="stop from" class:filled={!!from.trim()}>
@@ -315,6 +366,23 @@
 					</div>
 				</fieldset>
 
+				{#if mode === 'quick'}
+				<!-- Масса для быстрого расчёта -->
+				<fieldset class="part" aria-describedby={band === 'больше 20' ? 'lead-band-hint' : undefined}>
+					<legend class="lbl">Масса груза, по желанию</legend>
+					<div class="chips">
+						{#each BANDS as b (b)}
+							<label class="choice">
+								<input type="radio" name="band" value={b} bind:group={band} />
+								<span class="chip nums">{b} т</span>
+							</label>
+						{/each}
+					</div>
+					{#if band === 'больше 20'}
+						<span class="hint band-hint" id="lead-band-hint">Это негабарит: подберём трал, маршрут и разрешения.</span>
+					{/if}
+				</fieldset>
+				{:else}
 				<!-- Груз -->
 				<fieldset class="part cargo-part" class:open={cargoOpen} aria-describedby="lead-cargo-note">
 					<legend class="part-title">
@@ -397,30 +465,15 @@
 					</div>
 					</div>
 				</fieldset>
+				{/if}
 
+				{#if mode === 'full'}
 				<!-- Связь -->
 				<fieldset class="part">
 					<legend class="part-title"><span>Связь</span> <span class="tag tag-need">нужен только телефон</span></legend>
 
 					<div class="row two">
-						<div class="cell">
-							<label class="lbl" for="lead-phone">Телефон</label>
-							<input
-								id="lead-phone"
-								class="field nums"
-								type="tel"
-								name="phone"
-								required
-								inputmode="tel"
-								autocomplete="tel"
-								placeholder="+7 (900) 000-00-00"
-								bind:value={phone}
-								onblur={formatPhone}
-								aria-invalid={!!errors.phone}
-								aria-describedby={errors.phone ? 'lead-phone-error' : undefined}
-							/>
-							{#if errors.phone}<span class="error" id="lead-phone-error">{errors.phone}</span>{/if}
-						</div>
+						{@render phoneField()}
 						<div class="cell">
 							<label class="lbl" for="lead-name">Как к вам обращаться</label>
 							<input id="lead-name" class="field" type="text" name="name" autocomplete="name" bind:value={name} />
@@ -444,12 +497,20 @@
 						</div>
 					</fieldset>
 				</fieldset>
+				{/if}
 
 				<div class="trap" aria-hidden="true">
 					<label>Сайт <input type="text" tabindex="-1" autocomplete="off" bind:value={website} /></label>
 				</div>
 
 				<div class="finish">
+					{#if mode === 'quick'}
+						<!-- быстрый расчёт: телефон и кнопка в одну строку -->
+						<div class="send-row">
+							{@render phoneField()}
+							{@render submitButton()}
+						</div>
+					{/if}
 					<div class="consent">
 						<label class="consent-label" for="lead-consent">
 							<input id="lead-consent" type="checkbox" required bind:checked={consent} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? 'lead-consent-error' : undefined} />
@@ -459,9 +520,7 @@
 					</div>
 
 					<div class="submit">
-						<button class="btn btn-primary" type="submit" disabled={status === 'sending'}>
-							{status === 'sending' ? 'Отправляем…' : 'Отправить заявку'}
-						</button>
+						{#if mode === 'full'}{@render submitButton()}{/if}
 						{#if formError}
 							<p class="error" role="alert">
 								{formError} <a class="link nums" href={company.phoneHref}>{company.phone}</a>
@@ -530,6 +589,119 @@
 
 	fieldset {
 		min-width: 0;
+	}
+
+	/* вид заявки: тёмная плашка уезжает к выбранному, как вкладки на первом экране */
+	.mode {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		padding: 0.3rem;
+		border-radius: 999px;
+		background: var(--color-fog);
+		box-shadow: inset 0 0 0 1px var(--color-line);
+	}
+
+	.mode-thumb {
+		position: absolute;
+		top: 0.3rem;
+		bottom: 0.3rem;
+		left: 0.3rem;
+		width: calc(50% - 0.3rem);
+		border-radius: 999px;
+		background: var(--color-ink);
+		transition: translate 400ms var(--ease-expo);
+	}
+
+	.mode.full .mode-thumb {
+		translate: 100% 0;
+	}
+
+	.mode button {
+		position: relative;
+		min-height: 2.75rem;
+		padding: 0 0.5rem;
+		border-radius: 999px;
+		font-size: 0.9375rem;
+		font-weight: 550;
+		line-height: 1.2;
+		color: var(--color-muted);
+		transition: color 200ms var(--ease-out);
+	}
+
+	.mode button[aria-pressed='true'] {
+		color: #fff;
+	}
+
+	.mode button:focus-visible {
+		outline: 2px solid var(--color-road);
+		outline-offset: 2px;
+	}
+
+	@media (hover: hover) {
+		.mode button[aria-pressed='false']:hover {
+			color: var(--color-ink);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.mode-thumb {
+			transition: none;
+		}
+	}
+
+	.mode-note {
+		margin-top: -1.25rem;
+		font-size: 0.9375rem;
+		color: var(--color-body);
+	}
+
+	.band-hint {
+		margin-top: -0.5rem;
+	}
+
+	/* быстрый расчёт легче: без заголовков частей и разделителей, телефон с кнопкой в одной строке */
+	.form.quick {
+		gap: 1.5rem;
+	}
+
+	.quick .part,
+	.quick .finish {
+		padding-top: 0;
+		border-top: 0;
+	}
+
+	.quick .part {
+		gap: 0;
+	}
+
+	.quick .mode-note {
+		margin-top: -0.75rem;
+	}
+
+	.quick .band-hint {
+		margin-top: 0.5rem;
+	}
+
+	.send-row {
+		display: grid;
+		gap: 0.75rem;
+	}
+
+	.send-row .btn {
+		min-height: 3.25rem;
+	}
+
+	@media (min-width: 40rem) {
+		.send-row {
+			grid-template-columns: minmax(0, 1fr) auto;
+			column-gap: 1rem;
+		}
+
+		/* кнопка встаёт вровень с полем, под подписью */
+		.send-row .btn {
+			margin-top: 1.65rem;
+		}
 	}
 
 	/* подпись поля: высота строки фиксирована, по ней выставлена линия маршрута */

@@ -31,6 +31,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	if (clean(body.website)) return json({ ok: true });
 
 	const lead = {
+		kind: body.kind === 'quick' ? 'quick' : 'full',
 		division: clean(body.division, 20),
 		from: clean(body.from),
 		to: clean(body.to),
@@ -62,7 +63,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	}
 
 	const text = [
-		`Заявка с сайта: ${SIGN[lead.division] ?? 'направление не выбрано'}`,
+		`${lead.kind === 'quick' ? 'Быстрый расчёт' : 'Заявка'} с сайта: ${SIGN[lead.division] ?? 'направление не выбрано'}`,
 		`Маршрут: ${lead.from} → ${lead.to}`,
 		lead.cargo && `Груз: ${lead.cargo}`,
 		lead.mass && `Масса: ${lead.mass} т`,
