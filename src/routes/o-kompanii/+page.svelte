@@ -1,7 +1,7 @@
 <script lang="ts">
 	/*
 	  «О компании» в трёх сценах:
-	  кто мы (текст и подпись директора);
+	  кто мы (текст и слово директора);
 	  поле из 1000 огоньков, по одному на заказ за месяц: при прокрутке строки загораются по очереди,
 	  как табло (CSS scroll-driven animations; без поддержки или при «уменьшить движение» поле горит сразу);
 	  автопарк в одном масштабе на одной дороге, ценности и отзывы клиентов.
@@ -9,12 +9,14 @@
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import Vehicle from '#lib/components/Vehicle.svelte';
+	import { url } from '#lib/url.ts';
 	import { nbsp } from '#lib/format.ts';
 	import { vehicles, ru } from '#lib/vehicles.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const about = $derived(data.about);
+	const ceo = $derived(about.ceo);
 
 	/** 1000 огоньков: 20 строк по 50. */
 	const ROWS = 20;
@@ -53,10 +55,48 @@
 			{#each about.intro as p, i (i)}
 				<p>{nbsp(p)}</p>
 			{/each}
-			<p class="ceo">
-				<span class="ceo-role">{about.ceo.role}</span>
-				<span class="ceo-name display">{about.ceo.name}</span>
-			</p>
+		</div>
+	</div>
+</section>
+
+<!--
+  Слово директора. Фигура стоит на стопке «летящих листов» из знака Трансофф:
+  передний лист тёмный, с огоньками, как ночная карта, задние уходят вниз-влево.
+  Голова и рука выходят за край листа, а рука показывает на цитату.
+  При прокрутке задние листы отлетают дальше, как в логотипе при наведении.
+-->
+<section class="word" aria-labelledby="word-title">
+	<div class="wrap word-grid">
+		<figure class="stage">
+			<span class="sheet sheet-back" aria-hidden="true"></span>
+			<span class="sheet sheet-mid" aria-hidden="true"></span>
+			<span class="sheet sheet-front" aria-hidden="true"></span>
+			<img
+				src={url('/team/anton-shaulov-900.webp')}
+				srcset="{url('/team/anton-shaulov-520.webp')} 520w, {url('/team/anton-shaulov-900.webp')} 900w"
+				sizes="(min-width: 64rem) 26rem, 80vw"
+				width="900"
+				height="1231"
+				alt={ceo.photoAlt}
+				loading="lazy"
+				decoding="async"
+			/>
+		</figure>
+		<div class="word-text">
+			<h2 class="visually-hidden" id="word-title">Слово генерального директора</h2>
+			<blockquote class="display quote">
+				<p>{nbsp(ceo.quote)}</p>
+			</blockquote>
+			<div class="byline">
+				<p class="byline-name display">{ceo.name}</p>
+				<p class="byline-role">{ceo.role}</p>
+				<a class="link byline-tg" href={ceo.telegram.href} target="_blank" rel="noopener">
+					<svg viewBox="0 0 24 24" aria-hidden="true"
+						><path d="M21 4.5 2.9 11.4c-.9.4-.9 1.4 0 1.7l4.6 1.4 1.8 5.4c.2.7 1 .9 1.5.4l2.6-2.4 4.7 3.5c.6.4 1.4.1 1.6-.6L22.4 6c.3-1.1-.5-1.9-1.4-1.5Zm-3.4 3.3-8.3 7.5-.4 3.5-1.4-4.4 10.1-6.6Z" /></svg
+					>
+					{ceo.telegram.label}
+				</a>
+			</div>
 		</div>
 	</div>
 </section>
@@ -176,23 +216,167 @@
 		padding-block: var(--section-y);
 	}
 
-	.ceo {
+	/* слово директора */
+	.word {
+		padding-bottom: var(--section-y);
+		overflow: clip;
+	}
+
+	.word-grid {
 		display: grid;
-		gap: 0.15rem;
-		margin-top: 0.75rem;
+		gap: 2rem;
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.word-text {
+		display: grid;
+		gap: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
+		align-content: center;
+	}
+
+	.quote {
+		max-width: 34rem;
+		font-size: clamp(1.375rem, 1rem + 1.4vw, 2.125rem);
+		font-weight: 330;
+		line-height: 1.3;
+		letter-spacing: -0.01em;
+		color: var(--color-ink);
+		text-wrap: pretty;
+	}
+
+	/* кавычки берём из общего правила для цитат, цвет и интерлиньяж свои */
+	.quote p {
+		color: inherit;
+		line-height: inherit;
+	}
+
+	.byline {
+		display: grid;
+		max-width: 34rem;
+		gap: 0.2rem;
+		justify-items: start;
 		padding-top: 1.25rem;
 		background: var(--seam);
 	}
 
-	.ceo-role {
-		font-size: 0.875rem;
-		color: var(--color-muted);
-	}
-
-	.ceo-name {
+	.byline-name {
 		font-size: 1.5rem;
 		line-height: 1.2;
 		color: var(--color-ink);
+	}
+
+	.byline-role {
+		font-size: 0.9375rem;
+		color: var(--color-muted);
+	}
+
+	.byline-tg {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.75rem;
+		margin-top: 0.5rem;
+	}
+
+	.byline-tg svg {
+		flex: none;
+		width: 1.25rem;
+		height: 1.25rem;
+		fill: currentColor;
+	}
+
+	/*
+	  Сцена: размер задаёт сама фотография. Листы занимают нижние три четверти,
+	  поэтому голова оказывается над передним листом.
+	*/
+	.stage {
+		position: relative;
+		isolation: isolate;
+		justify-self: center;
+		width: min(100%, 19rem);
+		aspect-ratio: 900 / 1231;
+		/* задние листы сдвинуты вниз, оставляем им место */
+		margin: 0 0 2.5rem;
+	}
+
+	.stage img {
+		position: relative;
+		z-index: 3;
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		object-position: bottom;
+		filter: drop-shadow(0 1.5rem 2rem rgb(7 15 51 / 0.28));
+	}
+
+	.sheet {
+		position: absolute;
+		inset: 24% -6% 0 4%;
+		/* наклон как у листов в знаке */
+		clip-path: polygon(24% 0, 100% 0, 76% 100%, 0 100%);
+		border-radius: 0.5rem;
+	}
+
+	.sheet-front {
+		z-index: 2;
+		background:
+			radial-gradient(circle, rgb(127 176 255 / 0.45) 1px, transparent 1.6px) 0 0 / 12px 12px,
+			radial-gradient(90% 70% at 70% 15%, rgb(47 92 220 / 0.85), transparent 70%),
+			var(--color-night);
+	}
+
+	.sheet-mid {
+		z-index: 1;
+		background: #c3cee6;
+		translate: -9% 5%;
+	}
+
+	.sheet-back {
+		z-index: 0;
+		background: color-mix(in srgb, var(--color-edge) 55%, var(--color-paper));
+		translate: -18% 10%;
+	}
+
+	/* при прокрутке стопка «летит»: задние листы отходят дальше */
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.sheet-mid,
+			.sheet-back {
+				animation: linear both;
+				animation-timeline: view();
+				animation-range: entry 10% cover 60%;
+			}
+
+			.sheet-mid {
+				animation-name: fly-mid;
+			}
+
+			.sheet-back {
+				animation-name: fly-back;
+			}
+		}
+	}
+
+	@keyframes fly-mid {
+		from {
+			translate: -2% 1%;
+		}
+	}
+
+	@keyframes fly-back {
+		from {
+			translate: -4% 2%;
+		}
 	}
 
 	/* месяц огней */
@@ -462,6 +646,24 @@
 		.month-grid {
 			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 			gap: 4rem;
+		}
+
+		/* цитата слева, фигура справа: рука показывает на текст */
+		.word-grid {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+			gap: 4rem;
+		}
+
+		.stage {
+			grid-column: 2;
+			grid-row: 1;
+			width: min(100%, 26rem);
+			margin-bottom: 0;
+		}
+
+		.word-text {
+			grid-column: 1;
+			grid-row: 1;
 		}
 
 		/* все три машины на одной дороге, ширина по длине машины */
