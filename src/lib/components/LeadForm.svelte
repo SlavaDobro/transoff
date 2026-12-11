@@ -87,6 +87,15 @@
 		}
 	});
 
+	// записка логисту на «Городе» передаёт адреса и остальные ответы
+	$effect(() => {
+		if (!(draft.from || draft.to || draft.details)) return;
+		mode = 'full';
+		if (draft.from) from = draft.from;
+		if (draft.to) to = draft.to;
+		if (draft.details) details = draft.details;
+	});
+
 	const direct = $derived(divisions.find((d) => d.id === division));
 	const directPhone = $derived(direct?.phone);
 	const ex = $derived(EXAMPLES[division]);

@@ -4,7 +4,7 @@
 	  Первый экран: газель и 5-тонник в одном масштабе на одной дороге.
 	  «Не только Москва» крупным текстом, затем две машины крупными цифрами грузоподъёмности.
 	  Ночная полоса: шкала с 18:00 до 12:00, где видно, почему выезд в 04:00 и в 07:00 даёт разное время
-	  в пути, и рядом калькулятор пропуска в Москву (CityAccess). В конце список для логиста и вопросы.
+	  в пути, и рядом калькулятор пропуска в Москву (CityAccess). В конце записка логисту, которая собирается из ответов, и вопросы.
 	  Тексты берутся из divisions.ts по заголовкам разделов.
 	*/
 	import PageHero from '#lib/components/PageHero.svelte';
@@ -12,6 +12,7 @@
 	import FleetStrip from '#lib/components/FleetStrip.svelte';
 	import { gorodShots } from '#lib/content/fleet.ts';
 	import CityAccess from '#lib/components/CityAccess.svelte';
+	import LogistNote from '#lib/components/LogistNote.svelte';
 	import Faq from '#lib/components/Faq.svelte';
 	import { nbsp } from '#lib/format.ts';
 	import { vehicles, ru } from '#lib/vehicles.ts';
@@ -176,19 +177,7 @@
 </section>
 
 <!-- что сообщить логисту -->
-<section class="brief" aria-labelledby="brief-title">
-	<div class="wrap brief-grid">
-		<div class="brief-lead">
-			<h2 class="display h-section" id="brief-title">{brief.title}</h2>
-			<a class="btn btn-primary" href="#raschet">Рассчитать перевозку</a>
-		</div>
-		<ul class="sheet">
-			{#each brief.items as it (it.text)}
-				<li>{nbsp(it.text)}</li>
-			{/each}
-		</ul>
-	</div>
-</section>
+<LogistNote title={brief.title} />
 
 {#if d.faq?.length}
 	<Faq items={d.faq} />
@@ -668,53 +657,6 @@
 		color: var(--color-mist);
 	}
 
-	/* ——— что сообщить логисту ——— */
-	.brief {
-		padding-block: var(--section-y) var(--block-y);
-	}
-
-	.brief-grid {
-		display: grid;
-		gap: 2rem 4rem;
-	}
-
-	.brief-lead {
-		display: grid;
-		gap: 1.5rem;
-		justify-items: start;
-		align-content: start;
-	}
-
-	/* список как бланк заявки: строки на линейке, у каждой пустой квадрат отметки */
-	.sheet {
-		display: grid;
-		padding: clamp(0.5rem, 1.5vw, 1rem) clamp(1.25rem, 1rem + 1.5vw, 2.25rem);
-		border-radius: 1.25rem;
-		background: #fff;
-		box-shadow: 0 20px 40px -32px rgb(3 8 30 / 0.45);
-	}
-
-	.sheet li {
-		position: relative;
-		padding: 1rem 0 1rem 2.25rem;
-		color: var(--color-body);
-	}
-
-	.sheet li + li {
-		border-top: 1px solid var(--color-line);
-	}
-
-	.sheet li::before {
-		content: '';
-		position: absolute;
-		left: 0;
-		top: 1.2rem;
-		width: 1.05rem;
-		height: 1.05rem;
-		border: 1.5px solid var(--color-road);
-		border-radius: 0.3rem;
-	}
-
 	/* ——— раскладка ——— */
 	@media (min-width: 48rem) {
 		.plates {
@@ -732,8 +674,7 @@
 
 	@media (min-width: 64rem) {
 		.geo-grid,
-		.head,
-		.brief-grid {
+		.head{
 			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 		}
 
