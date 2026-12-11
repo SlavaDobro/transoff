@@ -91,8 +91,13 @@
 		align-items: center;
 		gap: 0.6rem;
 		min-height: 2.75rem;
-		font-size: 1.375rem;
 		color: #fff;
+	}
+
+	/* в подвале логотип со слоганом, крупнее, чем в шапке, чтобы слоган читался */
+	.logo :global(.logo-art) {
+		width: min(100%, 20rem);
+		height: auto;
 	}
 
 	.phone {

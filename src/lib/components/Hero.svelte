@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { url } from '#lib/url.ts';
 	import HeroGlobe from './HeroGlobe.svelte';
 	import type { DivisionId } from '#lib/content/types.ts';
 
@@ -7,31 +6,23 @@
 		id: DivisionId;
 		sign: string;
 		text: string;
-		href: string;
-		link: string;
 	};
 
 	const tabs: Tab[] = [
 		{
 			id: 'mezhgorod',
 			sign: 'Межгород',
-			text: 'Габаритные грузы от 500 кг по России и СНГ. Отдельная машина или место в сборном рейсе.',
-			href: '/mezhgorod',
-			link: 'Перевозки по трассе'
+			text: 'Габаритные грузы от 500 кг по России и СНГ. Отдельная машина или место в сборном рейсе.'
 		},
 		{
 			id: 'negabarit',
 			sign: 'Негабарит',
-			text: 'Техника и оборудование от 20 тонн, которые не помещаются в обычный кузов. Подбираем трал, маршрут и разрешения.',
-			href: '/negabarit',
-			link: 'Негабаритные перевозки'
+			text: 'Техника и оборудование от 20 тонн, которые не помещаются в обычный кузов. Подбираем трал, маршрут и разрешения.'
 		},
 		{
 			id: 'gorod',
 			sign: 'Город',
-			text: 'Доставка внутри города для бизнеса, в Москве и других городах России: машины до 1,5 и до 5 тонн, подача к окну погрузки.',
-			href: '/gorod',
-			link: 'Городские перевозки'
+			text: 'Доставка внутри города для бизнеса, в Москве и других городах России: машины до 1,5 и до 5 тонн, подача к окну погрузки.'
 		}
 	];
 
@@ -80,8 +71,7 @@
 		</div>
 
 		<div class="actions">
-			<a class="btn btn-light" href="#raschet">Рассчитать перевозку</a>
-			<a class="btn btn-ghost" href={url(active.href)}>{active.link}</a>
+			<a class="btn btn-light go" href="#raschet">Рассчитать перевозку за 10 минут</a>
 		</div>
 	</div>
 
@@ -225,14 +215,20 @@
 		}
 	}
 
+	/* одна крупная кнопка вместо двух: по ширине как обе прежние, заметно выше */
 	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.75rem;
+		width: min(100%, 26.5rem);
 	}
 
-	.actions .btn-ghost {
-		border-color: rgb(255 255 255 / 0.35);
+	.go {
+		width: 100%;
+		min-height: 4.25rem;
+		padding-inline: 2rem;
+		font-size: 1.125rem;
+		font-weight: 550;
+		/* на самых узких экранах подпись в две ровные строки */
+		text-wrap: balance;
+		box-shadow: 0 1.25rem 2.5rem -1.5rem rgb(127 176 255 / 0.55);
 	}
 
 	/* карта вписывается в этот прямоугольник справа от колонки текста; холст с ореолом шире него.
