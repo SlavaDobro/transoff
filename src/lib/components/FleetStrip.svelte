@@ -1,9 +1,8 @@
 <script lang="ts">
 	/*
 	  «Стоянка»: настоящие фото машин Трансофф в один ряд на одной высоте, каждый кадр целиком.
-	  На широком экране ряд едет вбок, пока страница прокручивается: машины проезжают мимо.
-	  На телефоне, без поддержки scroll-driven анимаций или при «уменьшить движение»
-	  это обычная лента с горизонтальной прокруткой и примагничиванием к кадрам.
+	  Ряд листается сам по себе, страница его не двигает: на компьютере зажать мышью и потянуть,
+	  на телефоне провести пальцем, с клавиатуры стрелками. После отпускания ряд встаёт по кадру.
 	  Файлы лежат в static/fleet: {name}-420.webp и {name}-840.webp, по высоте.
 	*/
 	import { url } from '#lib/url.ts';
@@ -14,6 +13,31 @@
 	// ширина кадра на экране: высота ленты (до 24rem = 384px) × пропорция; для телефона 15rem = 240px
 	const sizes = (s: FleetShot) =>
 		`(min-width: 64rem) ${Math.round((384 * s.w) / s.h)}px, ${Math.round((240 * s.w) / s.h)}px`;
+
+	// перетаскивание мышью; палец и тачпад листают ленту сами
+	let strip: HTMLDivElement;
+	let dragging = $state(false);
+	let startX = 0;
+	let startLeft = 0;
+
+	function down(e: PointerEvent) {
+		if (e.pointerType !== 'mouse' || e.button !== 0) return;
+		dragging = true;
+		startX = e.clientX;
+		startLeft = strip.scrollLeft;
+		strip.setPointerCapture(e.pointerId);
+	}
+
+	function move(e: PointerEvent) {
+		if (!dragging) return;
+		strip.scrollLeft = startLeft - (e.clientX - startX);
+	}
+
+	function up(e: PointerEvent) {
+		if (!dragging) return;
+		dragging = false;
+		if (strip.hasPointerCapture(e.pointerId)) strip.releasePointerCapture(e.pointerId);
+	}
 </script>
 
 <div class="lot">
@@ -22,7 +46,18 @@
 	{/if}
 	<!-- tabindex: ленту можно прокрутить с клавиатуры -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div class="strip" tabindex="0" role="region" aria-label={label}>
+	<div
+		class="strip"
+		class:dragging
+		bind:this={strip}
+		tabindex="0"
+		role="region"
+		aria-label={label}
+		onpointerdown={down}
+		onpointermove={move}
+		onpointerup={up}
+		onpointercancel={up}
+	>
 		<ul class="track">
 			{#each shots as s (s.name)}
 				<li style:--ar="{s.w} / {s.h}">
@@ -36,6 +71,7 @@
 							width={s.w}
 							height={s.h}
 							alt={s.alt}
+							draggable="false"
 							loading="lazy"
 							decoding="async"
 						/>
@@ -62,12 +98,25 @@
 	}
 
 	.strip {
-		container-type: inline-size;
 		overflow-x: auto;
 		overscroll-behavior-x: contain;
 		scroll-snap-type: x mandatory;
 		scroll-padding-inline: var(--edge);
 		scrollbar-width: none;
+		cursor: grab;
+	}
+
+	/* пока тянут мышью, примагничивание выключено, иначе ряд дёргается к кадрам */
+	.strip.dragging {
+		scroll-snap-type: none;
+		cursor: grabbing;
+		user-select: none;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.strip:not(.dragging) {
+			scroll-behavior: smooth;
+		}
 	}
 
 	.strip::-webkit-scrollbar {
@@ -130,39 +179,6 @@
 	@media (min-width: 48rem) {
 		.lot {
 			--h: clamp(16rem, 24vw, 24rem);
-		}
-	}
-
-	/*
-	  Широкий экран: ряд проезжает вбок за прокруткой страницы. overflow: clip не делает ленту
-	  прокручиваемой, поэтому шкала view() берётся от страницы. Конец ряда упирается в правый край
-	  ленты (100cqw), а если кадры короче ленты, ряд стоит на месте.
-	*/
-	@supports (animation-timeline: view()) {
-		@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
-			.strip {
-				overflow: clip;
-				scroll-snap-type: none;
-			}
-
-			.strip:focus-visible {
-				outline: none;
-			}
-
-			.track {
-				animation: pass linear both;
-				animation-timeline: view();
-				animation-range: cover 5% cover 95%;
-			}
-		}
-	}
-
-	@keyframes pass {
-		from {
-			translate: 0 0;
-		}
-		to {
-			translate: min(0px, calc(100cqw - 100%)) 0;
 		}
 	}
 </style>

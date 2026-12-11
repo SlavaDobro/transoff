@@ -127,10 +127,7 @@
 <!-- автопарк -->
 <section class="fleet">
 	<div class="wrap">
-		<div class="grid-2">
-			<h2 class="display h-block">{about.fleet.title}</h2>
-			<p class="text fleet-text">{nbsp(about.fleet.text)}</p>
-		</div>
+		<h2 class="display h-block">{about.fleet.title}</h2>
 	</div>
 
 	<!-- стоянка: настоящие машины автопарка в один ряд, кадры целиком -->
@@ -496,10 +493,6 @@
 	/* автопарк */
 	.fleet {
 		padding-block: var(--section-y) var(--block-y);
-	}
-
-	.fleet-text {
-		color: var(--color-body);
 	}
 
 	.lot-gap {

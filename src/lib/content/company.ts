@@ -20,7 +20,7 @@ export type Company = {
 		ceo: { role: string; name: string; quote: string; photoAlt: string; telegram: { label: string; href: string } };
 		/** Поле из 1000 огоньков: заказы за месяц. */
 		month: { title: string; text: string; facts: string[] };
-		fleet: { title: string; text: string };
+		fleet: { title: string };
 		values: { title: string; text: string }[];
 	};
 	reviews: { name: string; text: string }[];
@@ -97,8 +97,7 @@ export const company: Company = {
 			]
 		},
 		fleet: {
-			title: 'Больше 100 машин в собственном автопарке',
-			text: 'Газели, 5-тонники, 10-тонники и фуры. Кузова разные: цельные и бортовые фургоны, изотермические, рефрижераторы. Возим оборудование, стройматериалы, мебель, металл, товары народного потребления, продукты и другие грузы.'
+			title: 'Больше 100 машин в собственном автопарке'
 		},
 		values: [
 			{
