@@ -9,7 +9,8 @@
 	*/
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Vehicle from '#lib/components/Vehicle.svelte';
-	import FleetBand from '#lib/components/FleetBand.svelte';
+	import FleetStrip from '#lib/components/FleetStrip.svelte';
+	import { gorodShots } from '#lib/content/fleet.ts';
 	import CityAccess from '#lib/components/CityAccess.svelte';
 	import Faq from '#lib/components/Faq.svelte';
 	import { nbsp } from '#lib/format.ts';
@@ -113,15 +114,10 @@
 	</div>
 </section>
 
-<!-- настоящие машины из автопарка после крупных цифр -->
-<FleetBand
-	name="gazony-v-gorode"
-	width={1920}
-	height={960}
-	focus="25% 60%"
-	alt="Два грузовика ГАЗон Next Трансофф с тентом стоят у дороги в городе"
-	caption="ГАЗон Next Трансофф на городской улице"
-/>
+<!-- стоянка: настоящие машины автопарка в один ряд -->
+<section class="lot-section">
+	<FleetStrip shots={gorodShots} title="Наши машины для города" label="Фото городских машин Трансофф" />
+</section>
 
 <!-- ночная полоса: сутки доставки и въезд в Москву -->
 <section class="night on-dark" aria-labelledby="night-title">
@@ -199,6 +195,11 @@
 {/if}
 
 <style>
+	/* лента фото между блоками: сверху отступ даёт предыдущий блок */
+	.lot-section {
+		padding-bottom: clamp(2.5rem, 2rem + 2vw, 4rem);
+	}
+
 	/* ——— первый экран ——— */
 	.hero-actions {
 		display: flex;

@@ -11,7 +11,8 @@
 	*/
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Vehicle from '#lib/components/Vehicle.svelte';
-	import FleetBand from '#lib/components/FleetBand.svelte';
+	import FleetStrip from '#lib/components/FleetStrip.svelte';
+	import { mezhgorodShots } from '#lib/content/fleet.ts';
 	import { nbsp, tel } from '#lib/format.ts';
 	import { vehicles, ru } from '#lib/vehicles.ts';
 	import type { Division, Section, Spec, VehicleId } from '#lib/content/types.ts';
@@ -192,15 +193,10 @@
 	</div>
 </section>
 
-<!-- настоящая машина из автопарка после схем -->
-<FleetBand
-	name="fura-sboku"
-	width={1920}
-	height={873}
-	focus="30% 50%"
-	alt="Еврофура Трансофф сбоку: белый тягач и тентованный полуприцеп с логотипом и слоганом «С заботой о вашем грузе»"
-	caption="Еврофура Трансофф, до 20 т"
-/>
+<!-- стоянка: настоящие машины автопарка в один ряд -->
+<section class="lot-section">
+	<FleetStrip shots={mezhgorodShots} title="Наши еврофуры" label="Фото еврофур Трансофф" />
+</section>
 
 <!-- стоимость формулой -->
 <section class="cost" aria-labelledby="cost-title">
@@ -306,6 +302,11 @@
 </section>
 
 <style>
+	/* лента фото между блоками: сверху отступ даёт предыдущий блок */
+	.lot-section {
+		padding-bottom: clamp(2.5rem, 2rem + 2vw, 4rem);
+	}
+
 	/* ——— первый экран ——— */
 	.hero-actions {
 		display: flex;

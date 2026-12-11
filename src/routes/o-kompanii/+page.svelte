@@ -9,6 +9,8 @@
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import Vehicle from '#lib/components/Vehicle.svelte';
+	import FleetStrip from '#lib/components/FleetStrip.svelte';
+	import { aboutShots } from '#lib/content/fleet.ts';
 	import { url } from '#lib/url.ts';
 	import { nbsp } from '#lib/format.ts';
 	import { vehicles, ru } from '#lib/vehicles.ts';
@@ -28,33 +30,6 @@
 		{ id: 'euro', load: 'до 20 т' }
 	] as const;
 
-	/* фото из автопарка заказчика, static/fleet */
-	const PHOTOS = [
-		{
-			name: 'kolonna',
-			w: [800, 1280],
-			size: [1280, 852],
-			sizes: '(min-width: 48rem) 62vw, 100vw',
-			caption: 'Еврофуры до 20 т',
-			alt: 'Колонна белых еврофур Трансофф с логотипом на тентах вдоль леса'
-		},
-		{
-			name: 'tyagachi',
-			w: [640, 1000],
-			size: [1000, 665],
-			sizes: '(min-width: 48rem) 31vw, 50vw',
-			caption: 'Тягачи Foton',
-			alt: 'Пять тягачей Foton Трансофф стоят в ряд, вид спереди'
-		},
-		{
-			name: 'gazon',
-			w: [640, 1000],
-			size: [1000, 750],
-			sizes: '(min-width: 48rem) 31vw, 50vw',
-			caption: 'ГАЗон Next',
-			alt: 'ГАЗон Next Трансофф с тентованным кузовом и логотипом'
-		}
-	] as const;
 </script>
 
 <Seo
@@ -156,26 +131,14 @@
 			<h2 class="display h-block">{about.fleet.title}</h2>
 			<p class="text fleet-text">{nbsp(about.fleet.text)}</p>
 		</div>
+	</div>
 
-		<!-- настоящие машины автопарка: колонна еврофур крупно, рядом тягачи и ГАЗон -->
-		<div class="photos">
-			{#each PHOTOS as p (p.name)}
-				<figure class="photo photo-{p.name}">
-					<img
-						src={url(`/fleet/${p.name}-${p.w[1]}.webp`)}
-						srcset="{url(`/fleet/${p.name}-${p.w[0]}.webp`)} {p.w[0]}w, {url(`/fleet/${p.name}-${p.w[1]}.webp`)} {p.w[1]}w"
-						sizes={p.sizes}
-						width={p.size[0]}
-						height={p.size[1]}
-						alt={p.alt}
-						loading="lazy"
-						decoding="async"
-					/>
-					<figcaption>{p.caption}</figcaption>
-				</figure>
-			{/each}
-		</div>
+	<!-- стоянка: настоящие машины автопарка в один ряд, кадры целиком -->
+	<div class="lot-gap">
+		<FleetStrip shots={aboutShots} label="Фото машин автопарка Трансофф" />
+	</div>
 
+	<div class="wrap">
 		<figure class="lineup">
 			<ul class="road">
 				{#each FLEET as f (f.id)}
@@ -539,45 +502,8 @@
 		color: var(--color-body);
 	}
 
-	/* мозаика: большое фото колонны слева, два поменьше справа друг над другом */
-	.photos {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.75rem;
+	.lot-gap {
 		margin-top: clamp(2rem, 1rem + 3vw, 3.5rem);
-	}
-
-	.photo {
-		position: relative;
-		margin: 0;
-		overflow: hidden;
-		border-radius: 1rem;
-		background: var(--color-night);
-	}
-
-	.photo-kolonna {
-		grid-column: 1 / -1;
-	}
-
-	.photo img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		aspect-ratio: 3 / 2;
-		object-fit: cover;
-	}
-
-	/* подпись на тёмной плашке поверх фото, читается на любом участке снимка */
-	.photo figcaption {
-		position: absolute;
-		left: 0.625rem;
-		bottom: 0.625rem;
-		padding: 0.3rem 0.7rem;
-		border-radius: 999px;
-		background: rgb(7 15 51 / 0.72);
-		font-size: 0.8125rem;
-		font-weight: 500;
-		color: #fff;
 	}
 
 	.lineup {
@@ -714,32 +640,6 @@
 		border-radius: 50%;
 		background: var(--color-road);
 		box-shadow: 0 0 0.5rem rgb(36 80 224 / 0.5);
-	}
-
-	@media (min-width: 48rem) {
-		.photos {
-			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-			grid-template-rows: repeat(2, minmax(0, 1fr));
-		}
-
-		.photo-kolonna {
-			grid-column: 1;
-			grid-row: 1 / span 2;
-		}
-
-		.photo img {
-			aspect-ratio: auto;
-		}
-
-		.photo-kolonna img {
-			aspect-ratio: 3 / 2;
-		}
-
-		.photo figcaption {
-			left: 1rem;
-			bottom: 1rem;
-			font-size: 0.875rem;
-		}
 	}
 
 	@media (min-width: 48rem) {
