@@ -203,7 +203,8 @@
 		gap: 0.6rem;
 		margin-right: auto;
 		min-height: 2.75rem;
-		font-size: 1.25rem;
+		/* логотип широкий: на самых узких экранах уменьшаем, чтобы рядом поместилась кнопка «Меню» */
+		font-size: clamp(0.95rem, 4.8vw, 1.25rem);
 	}
 
 	.primary {

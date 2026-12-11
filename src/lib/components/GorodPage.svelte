@@ -9,6 +9,7 @@
 	*/
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Vehicle from '#lib/components/Vehicle.svelte';
+	import FleetBand from '#lib/components/FleetBand.svelte';
 	import CityAccess from '#lib/components/CityAccess.svelte';
 	import Faq from '#lib/components/Faq.svelte';
 	import { nbsp } from '#lib/format.ts';
@@ -111,6 +112,16 @@
 		{#if fleet.note}<p class="fine">{nbsp(fleet.note)}</p>{/if}
 	</div>
 </section>
+
+<!-- настоящие машины из автопарка после крупных цифр -->
+<FleetBand
+	name="gazony-v-gorode"
+	width={1920}
+	height={960}
+	focus="25% 60%"
+	alt="Два грузовика ГАЗон Next Трансофф с тентом стоят у дороги в городе"
+	caption="ГАЗон Next Трансофф на городской улице"
+/>
 
 <!-- ночная полоса: сутки доставки и въезд в Москву -->
 <section class="night on-dark" aria-labelledby="night-title">

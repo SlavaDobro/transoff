@@ -11,6 +11,7 @@
 	*/
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Vehicle from '#lib/components/Vehicle.svelte';
+	import FleetBand from '#lib/components/FleetBand.svelte';
 	import { nbsp, tel } from '#lib/format.ts';
 	import { vehicles, ru } from '#lib/vehicles.ts';
 	import type { Division, Section, Spec, VehicleId } from '#lib/content/types.ts';
@@ -190,6 +191,16 @@
 		</div>
 	</div>
 </section>
+
+<!-- настоящая машина из автопарка после схем -->
+<FleetBand
+	name="fura-sboku"
+	width={1920}
+	height={873}
+	focus="30% 50%"
+	alt="Еврофура Трансофф сбоку: белый тягач и тентованный полуприцеп с логотипом и слоганом «С заботой о вашем грузе»"
+	caption="Еврофура Трансофф, до 20 т"
+/>
 
 <!-- стоимость формулой -->
 <section class="cost" aria-labelledby="cost-title">
