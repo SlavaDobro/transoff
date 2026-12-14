@@ -6,6 +6,7 @@
 	  Файлы лежат в static/fleet: {name}-420.webp и {name}-840.webp, по высоте.
 	*/
 	import { url } from '#lib/url.ts';
+	import { dragScroll } from '#lib/drag-scroll.ts';
 	import type { FleetShot } from '#lib/content/fleet.ts';
 
 	let { shots, label, title }: { shots: FleetShot[]; label: string; title?: string } = $props();
@@ -13,31 +14,6 @@
 	// ширина кадра на экране: высота ленты (до 24rem = 384px) × пропорция; для телефона 15rem = 240px
 	const sizes = (s: FleetShot) =>
 		`(min-width: 64rem) ${Math.round((384 * s.w) / s.h)}px, ${Math.round((240 * s.w) / s.h)}px`;
-
-	// перетаскивание мышью; палец и тачпад листают ленту сами
-	let strip: HTMLDivElement;
-	let dragging = $state(false);
-	let startX = 0;
-	let startLeft = 0;
-
-	function down(e: PointerEvent) {
-		if (e.pointerType !== 'mouse' || e.button !== 0) return;
-		dragging = true;
-		startX = e.clientX;
-		startLeft = strip.scrollLeft;
-		strip.setPointerCapture(e.pointerId);
-	}
-
-	function move(e: PointerEvent) {
-		if (!dragging) return;
-		strip.scrollLeft = startLeft - (e.clientX - startX);
-	}
-
-	function up(e: PointerEvent) {
-		if (!dragging) return;
-		dragging = false;
-		if (strip.hasPointerCapture(e.pointerId)) strip.releasePointerCapture(e.pointerId);
-	}
 </script>
 
 <div class="lot">
@@ -48,15 +24,10 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		class="strip"
-		class:dragging
-		bind:this={strip}
 		tabindex="0"
 		role="region"
 		aria-label={label}
-		onpointerdown={down}
-		onpointermove={move}
-		onpointerup={up}
-		onpointercancel={up}
+		{@attach dragScroll()}
 	>
 		<ul class="track">
 			{#each shots as s (s.name)}
@@ -106,15 +77,15 @@
 		cursor: grab;
 	}
 
-	/* пока тянут мышью, примагничивание выключено, иначе ряд дёргается к кадрам */
-	.strip.dragging {
+	/* пока тянут мышью, примагничивание выключено, иначе ряд дёргается к кадрам (класс ставит dragScroll) */
+	.strip:global(.dragging) {
 		scroll-snap-type: none;
 		cursor: grabbing;
 		user-select: none;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.strip:not(.dragging) {
+		.strip:not(:global(.dragging)) {
 			scroll-behavior: smooth;
 		}
 	}

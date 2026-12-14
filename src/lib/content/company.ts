@@ -20,6 +20,8 @@ export type Company = {
 		ceo: { role: string; name: string; quote: string; photoAlt: string; telegram: { label: string; href: string } };
 		/** Корпоративная культура: принцип и его фото (static/culture). focus: какую часть кадра беречь при обрезке. */
 		culture: { title: string; text: string; items: { title: string; text: string; photo: string; alt: string; focus?: string }[] };
+		/** Карусель под «Корпоративной культурой». slug: статья из articles.json, photo: обложка из static/articles, focus: какую часть кадра беречь. */
+		articles: { title: string; pinned: { slug: string; photo: string; alt: string; focus?: string }[] };
 		/** Поле из 1000 огоньков: заказы за месяц. */
 		month: { title: string; text: string; facts: string[] };
 		fleet: { title: string };
@@ -118,6 +120,24 @@ export const company: Company = {
 					photo: 'atmosfera',
 					focus: '50% 12%',
 					alt: 'Двое хлопают друг друга по рукам над волейбольной сеткой'
+				}
+			]
+		},
+		// закреплённые статьи: чтобы сменить, поменяй slug и обложку. Порядок здесь = порядок в карусели
+		articles: {
+			title: 'Пишем о работе',
+			pinned: [
+				{
+					slug: 'etrn-v-konture-praktika-ekspeditora',
+					photo: 'fury-vdol-lesa',
+					focus: '50% 70%',
+					alt: 'Колонна еврофур Трансофф стоит вдоль леса'
+				},
+				{
+					slug: 'kak-vybrat-ekspeditora',
+					photo: 'siluet-i-fury',
+					focus: '50% 88%',
+					alt: 'Силуэт человека со скрещёнными руками перед рядом еврофур Трансофф'
 				}
 			]
 		},

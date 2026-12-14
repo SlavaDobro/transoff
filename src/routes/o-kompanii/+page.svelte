@@ -1,7 +1,7 @@
 <script lang="ts">
 	/*
 	  «О компании» в трёх сценах:
-	  кто мы, корпоративная культура и слово директора;
+	  кто мы, корпоративная культура, слово директора и закреплённые статьи;
 	  поле из 1000 огоньков, по одному на заказ за месяц: при прокрутке строки загораются по очереди,
 	  как табло (CSS scroll-driven animations; без поддержки или при «уменьшить движение» поле горит сразу);
 	  автопарк в одном масштабе на одной дороге, ценности и отзывы клиентов.
@@ -10,6 +10,7 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import Vehicle from '#lib/components/Vehicle.svelte';
 	import Culture from '#lib/components/Culture.svelte';
+	import PinnedArticles from '#lib/components/PinnedArticles.svelte';
 	import FleetStrip from '#lib/components/FleetStrip.svelte';
 	import { aboutShots } from '#lib/content/fleet.ts';
 	import { nbsp } from '#lib/format.ts';
@@ -63,6 +64,9 @@
 
 <!-- корпоративная культура и слово директора -->
 <Culture culture={about.culture} ceo={about.ceo} />
+
+<!-- закреплённые статьи -->
+<PinnedArticles title={about.articles.title} articles={data.pinned} />
 
 <!-- месяц огней -->
 <section class="month on-dark" aria-labelledby="month-title">
