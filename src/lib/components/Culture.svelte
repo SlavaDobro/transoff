@@ -4,14 +4,20 @@
 	  Выбираешь принцип (или само фото), и его кадр в мозаике вырастает, остальные уступают место.
 	  Высота мозаики постоянная, поэтому страница при этом не сдвигается.
 	  Ниже слово директора с небольшим круглым фото.
-	  Фото лежат в static/culture: {photo}-640.webp и {photo}-1200.webp. Чтобы заменить кадр,
+	  Фото лежат в static/culture: {photo}-{ширина}.webp, ширины в WIDTHS. Чтобы заменить кадр,
 	  положи новые файлы под теми же именами и поправь alt в company.ts.
+	  Ширин много намеренно: если файл вдвое крупнее места на экране, браузер ужимает его на лету
+	  и мелкие детали (лица, кирпичи, надписи) рябят.
 	*/
 	import { url } from '#lib/url.ts';
 	import { nbsp } from '#lib/format.ts';
 	import type { Company } from '#lib/content/company.ts';
 
 	let { culture, ceo }: { culture: Company['about']['culture']; ceo: Company['about']['ceo'] } = $props();
+
+	const WIDTHS = [480, 640, 800, 960, 1200];
+	const srcset = (photo: string) => WIDTHS.map((w) => `${url(`/culture/${photo}-${w}.webp`)} ${w}w`).join(', ');
+	const face = (w: number) => url(`/team/anton-shaulov-krug-${w}.webp`);
 
 	let active = $state(0);
 
@@ -36,14 +42,13 @@
 							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 							<figure class="shot" class:grown={active === i} onclick={() => (active = i)}>
 								<img
-									src={url(`/culture/${item.photo}-1200.webp`)}
-									srcset="{url(`/culture/${item.photo}-640.webp`)} 640w, {url(
-										`/culture/${item.photo}-1200.webp`
-									)} 1200w"
-									sizes="(min-width: 64rem) 38vw, 80vw"
+									src={url(`/culture/${item.photo}-800.webp`)}
+									srcset={srcset(item.photo)}
+									sizes="(min-width: 40rem) 600px, 95vw"
 									width="1200"
 									height="800"
-									style:object-position={item.focus}
+									style:--focus={item.focus}
+									style:--focus-phone={item.focusPhone}
 									alt={item.alt}
 									loading="lazy"
 									decoding="async"
@@ -70,9 +75,11 @@
 			<figcaption class="person">
 				<img
 					class="face"
-					src={url('/team/anton-shaulov-krug-320.webp')}
-					width="320"
-					height="320"
+					src={face(240)}
+					srcset="{face(160)} 160w, {face(240)} 240w, {face(400)} 400w"
+					sizes="(min-width: 48rem) 120px, 96px"
+					width="240"
+					height="240"
 					alt={ceo.photoAlt}
 					loading="lazy"
 					decoding="async"
@@ -163,6 +170,13 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		object-position: var(--focus-phone, var(--focus, 50% 50%));
+	}
+
+	@media (min-width: 40rem) {
+		.shot img {
+			object-position: var(--focus, 50% 50%);
+		}
 	}
 
 	/* невыбранные кадры в вечерней синеве, выбранный в полном свете */

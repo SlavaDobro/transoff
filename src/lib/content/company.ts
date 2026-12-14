@@ -19,7 +19,7 @@ export type Company = {
 		/** Слово директора. Цитата переписана со старой страницы «О компании», смысл тот же. */
 		ceo: { role: string; name: string; quote: string; photoAlt: string; telegram: { label: string; href: string } };
 		/** Корпоративная культура: принцип и его фото (static/culture). focus: какую часть кадра беречь при обрезке. */
-		culture: { title: string; text: string; items: { title: string; text: string; photo: string; alt: string; focus?: string }[] };
+		culture: { title: string; text: string; items: { title: string; text: string; photo: string; alt: string; focus?: string; focusPhone?: string }[] };
 		/** Карусель под «Корпоративной культурой». slug: статья из articles.json, photo: обложка из static/articles, focus: какую часть кадра беречь. */
 		articles: { title: string; pinned: { slug: string; photo: string; alt: string; focus?: string }[] };
 		/** Поле из 1000 огоньков: заказы за месяц. */
@@ -100,8 +100,9 @@ export const company: Company = {
 					title: 'Команда',
 					text: 'Доверяем друг другу и помогаем, когда коллеге нужна поддержка.',
 					photo: 'komanda',
-					focus: '50% 45%',
-					alt: 'Сотрудники Трансофф в офисе, в центре коллега с большим букетом роз'
+					focus: '65% 30%',
+					focusPhone: '100% 30%',
+					alt: 'Команда Трансофф в синих футболках показывает медали на финише забега'
 				},
 				{
 					title: 'Развитие',
@@ -121,8 +122,8 @@ export const company: Company = {
 					title: 'Атмосфера',
 					text: 'Ценим открытость, инициативу и живое общение.',
 					photo: 'atmosfera',
-					focus: '50% 50%',
-					alt: 'Сотрудники Трансофф на вечеринке в стиле 90-х у кирпичного дома с шарами'
+					focus: '42% 30%',
+					alt: 'Волонтёры стоят в кругу обнявшись, за ними машина Трансофф'
 				}
 			]
 		},
