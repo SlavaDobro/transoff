@@ -6,8 +6,6 @@ export type Company = {
 	address: string;
 	metro: string;
 	socials: { label: string; href: string }[];
-	/** Руководитель отдела продаж. */
-	sales: { phone: string; phoneHref: string };
 	stats: { value: string; label: string }[];
 	/** Преимущества, согласованные с руководством. Цифры из stats здесь не повторяются. */
 	advantages: { title: string; text: string }[];
@@ -45,7 +43,6 @@ export const company: Company = {
 	email: 'info@transoff.ru',
 	address: 'Москва, 3-я улица Ямского Поля, 2, корп. 13, БЦ «Ямское Поле»',
 	metro: 'м. Белорусская',
-	sales: { phone: '+7 (910) 601-03-33', phoneHref: 'tel:+79106010333' },
 	socials: [
 		{ label: 'Telegram', href: 'https://t.me/transoffrus' },
 		{ label: 'VK', href: 'https://vk.com/transoff' },

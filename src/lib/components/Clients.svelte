@@ -2,14 +2,13 @@
 	import { url } from '#lib/url.ts';
 	/*
 	  «Нам доверяют свои грузы»: логотипы клиентов с transoff.ru.
+	  Росатом и OZON убраны по просьбе заказчика (2026-12-16), не возвращать без его согласия.
 	  Все приведены к одному виду: белый знак на прозрачном фоне (static/clients, webp).
 	  Высота подобрана по площади: широкий логотип ниже квадратного, чтобы все весили одинаково.
 	*/
 	const CLIENTS = [
-		{ id: 'rosatom', name: 'Росатом', w: 142, h: 180 },
 		{ id: 'gazpromneft', name: 'Газпром нефть', w: 377, h: 180 },
 		{ id: 'severstal', name: 'Северсталь', w: 159, h: 180 },
-		{ id: 'ozon', name: 'OZON', w: 398, h: 87 },
 		{ id: 'wildberries', name: 'Wildberries', w: 480, h: 131 },
 		{ id: 'askona', name: 'Askona', w: 476, h: 111 },
 		{ id: 'tn', name: 'ТЕХНОНИКОЛЬ', w: 179, h: 180, k: 0.85 },
@@ -73,15 +72,15 @@
 		opacity: 0.88;
 	}
 
+	/* девять логотипов: на телефоне и планшете сетка 3 × 3 без пустых мест */
 	@media (min-width: 40rem) {
 		ul {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
 			font-size: 0.9rem;
 		}
 	}
 
 	@media (min-width: 64rem) {
-		/* шесть в ряд, неполный ряд по центру */
+		/* пять в ряд, второй ряд из четырёх по центру */
 		ul {
 			display: flex;
 			flex-wrap: wrap;
@@ -93,7 +92,7 @@
 		li {
 			display: flex;
 			justify-content: center;
-			flex: 0 0 calc((100% - 5 * 3rem) / 6);
+			flex: 0 0 calc((100% - 4 * 3rem) / 5);
 		}
 	}
 </style>

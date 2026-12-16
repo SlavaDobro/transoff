@@ -68,7 +68,7 @@ export type Nav = {
 		messengers?: { label: string; href: string }[];
 	}[];
 	services: { path: string; division: DivisionId; title: string; note: string; vehicle?: VehicleId }[];
-	company: Pick<typeof company, 'name' | 'phone' | 'phoneHref' | 'email' | 'address' | 'metro' | 'socials' | 'sales'>;
+	company: Pick<typeof company, 'name' | 'phone' | 'phoneHref' | 'email' | 'address' | 'metro' | 'socials'>;
 	links: { href: string; label: string }[];
 };
 
@@ -97,8 +97,7 @@ export const nav: Nav = {
 		email: company.email,
 		address: company.address,
 		metro: company.metro,
-		socials: company.socials,
-		sales: company.sales
+		socials: company.socials
 	},
 	links: companyNav
 };

@@ -26,7 +26,7 @@
 		messengers: { label: string; href: string }[];
 	};
 
-	/** Справочник: направления со своими логистами, «Город» через общую линию, отдел продаж. */
+	/** Справочник: направления со своими логистами, «Город» через общую линию. */
 	const directory = $derived.by<Line[]>(() => {
 		const rows: Line[] = data.nav.divisions.map((d) => ({
 			id: d.id,
@@ -37,14 +37,6 @@
 			email: d.email ?? c.email,
 			messengers: d.messengers ?? []
 		}));
-		rows.push({
-			id: 'sales',
-			title: 'Отдел продаж',
-			role: 'Руководитель отдела',
-			phone: c.sales.phone,
-			phoneHref: c.sales.phoneHref,
-			messengers: []
-		});
 		return rows;
 	});
 
