@@ -24,13 +24,14 @@ cp .env.example .env   # заполнить переменные
 docker compose up -d --build
 ```
 
-Сайт поднимется на порту 3000. Заявки пишутся в том `leads` (`/data/leads.jsonl`) и, если заданы переменные, уходят в Telegram или на вебхук.
+Сайт поднимется на порту из `HTTP_PORT` (по умолчанию 3000, на сервере 80). Обновить сайт после изменений в репозитории: `git pull && docker compose up -d --build`. Заявки пишутся в том `leads` (`/data/leads.jsonl`) и, если заданы переменные, уходят в Telegram или на вебхук.
 
 ## Переменные окружения
 
 | Переменная | Зачем |
 | --- | --- |
 | `ORIGIN` | Публичный адрес сайта, например `https://transoff.ru` |
+| `HTTP_PORT` | Внешний порт сайта в Docker: `80`, если сайт один на сервере, `3000`, если перед ним nginx |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Отправка заявок в Telegram |
 | `LEAD_WEBHOOK_URL` | POST с JSON заявки в CRM |
 | `LEADS_FILE` | Файл с копией каждой заявки |

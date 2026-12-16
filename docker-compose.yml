@@ -3,7 +3,8 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      # снаружи порт HTTP_PORT из .env (на сервере 80), внутри контейнера сайт всегда на 3000
+      - "${HTTP_PORT:-3000}:3000"
     env_file:
       - path: .env
         required: false
