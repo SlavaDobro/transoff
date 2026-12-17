@@ -16,6 +16,17 @@ docker compose up -d --build
 
 Когда у сайта появится домен с HTTPS, админку откроем по адресу вроде `admin.transoff.ru` через nginx.
 
+## Подключение Claude
+
+В Strapi встроен MCP-сервер (`config/server.ts` → `mcp.enabled`, выключается `MCP_ENABLED=false`). Через него Claude читает, создаёт, правит и публикует записи и работает с медиатекой. Загружать новые файлы и менять структуру разделов через него нельзя.
+
+1. В админке: Настройки → Admin Tokens → создать токен. Права давать самые узкие, по токену на каждого сотрудника или программу. Значение показывается один раз.
+2. Адрес: `http://localhost:1337/mcp` через SSH-туннель (позже `https://<домен админки>/mcp`).
+3. Claude Code: `claude mcp add strapi --transport http http://localhost:1337/mcp -H "Authorization: Bearer <токен>"`.
+4. Claude Desktop: в `claude_desktop_config.json` сервер `npx -y mcp-remote http://localhost:1337/mcp --header "Authorization: Bearer <токен>"`.
+
+Все правки через Claude видны в истории записи от имени владельца токена.
+
 ## Где что
 
 - `src/api/` — разделы контента (статьи, услуги и т. д.), их создаём в админке в режиме разработки или пишем схемы вручную.
