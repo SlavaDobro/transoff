@@ -2,9 +2,6 @@ import { error } from '@sveltejs/kit';
 import { getArticles } from '#lib/server/articles.ts';
 import type { PageServerLoad } from './$types';
 
-/** Статьи берутся из админки, поэтому на сервере страница собирается при запросе. Демо на Pages по-прежнему готовым HTML. */
-export const prerender = __DEMO__;
-
 export const load: PageServerLoad = async ({ params }) => {
 	const articles = await getArticles();
 	const bySlug = (slug: string) => articles.find((a) => a.slug === slug);

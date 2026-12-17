@@ -1,0 +1,11 @@
+{
+  "collectionName": "components_contacts_division_lines",
+  "info": { "displayName": "Прямая линия направления", "icon": "phone" },
+  "options": {},
+  "attributes": {
+    "division": { "type": "enumeration", "enum": ["Межгород", "Негабарит", "Город"], "required": true },
+    "phone": { "type": "string" },
+    "email": { "type": "email" },
+    "messengers": { "type": "component", "repeatable": true, "component": "shared.link" }
+  }
+}

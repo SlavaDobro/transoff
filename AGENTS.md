@@ -25,8 +25,10 @@
 - Обновление сервера: `cd ~/transoff && git pull && docker compose up -d --build`. Само по пушу сервер не обновляется.
 - Код на сервер идёт только из `github.com/SlavaDobro/transoff`. Адрес сервера и доступы в репозиторий не пиши, он открытый.
 - Пароль sudo сервера не вводи. Команды с `sudo` пользователь запускает сам.
+- Сервер рабочий, не демо. Перед каждым обновлением резервная копия базы админки: `docker compose exec -T cmsdb pg_dump -U strapi strapi | gzip > ~/backups/cms-$(date +%F-%H%M).sql.gz`. Команды пользователю давать по шагам: копия, обновление, проверка.
 - Админка Strapi лежит в `cms/` (описание в `cms/README.md`). На сервере включается `COMPOSE_PROFILES=cms` в `.env`, порт только `127.0.0.1:1337`, вход через SSH-туннель. Секреты в `cms/.env` и `cms/db.env`, в git их не клади.
-- Статьи на сервере сайт берёт из Strapi (`CMS_URL=http://cms:1337` в `.env`), код в `src/lib/server/articles.ts`. Страницы со статьями (`/`, `/stati`, `/stati/[slug]`, `/o-kompanii`, `/sitemap.xml`) на сервере не пререндерятся (`prerender = __DEMO__`), в демо собираются из `articles.json`. `articles.json` остаётся запасной копией: новые статьи пишем в админке.
+- На сервере сайт берёт из Strapi (`CMS_URL=http://cms:1337` в `.env`) статьи, контакты и вакансии: `src/lib/server/` (`cms.ts` кэш и запасной вариант, `articles.ts`, `contacts.ts`, `vacancies.ts`). На сервере ни одна страница не пререндерится (`prerender = __DEMO__` в корневом layout), демо собирается из файлов `src/lib/content/`. Эти файлы остаются запасной копией: новое пишем в админке, перенесённые разделы в коде не правим.
+- Перенос раздела в админку: схема в `cms/src/api` или `cms/src/components`, права Public в `cms/src/public-access.ts`, подписи в `cms/src/labels.ts`, данные в `cms/seed/content.json` + `scripts/import-content.js`, чтение в `src/lib/server/`. Проверка: сайт с `CMS_URL` и без него должен отдавать все страницы байт в байт.
 - `npm install` для `cms/` в OneDrive падает (EPERM/ENOTEMPTY): ставь пакеты в копии вне OneDrive и переноси только `package.json` и `package-lock.json`.
 
 ## Без разрешения пользователя нельзя

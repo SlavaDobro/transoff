@@ -1,0 +1,9 @@
+{
+  "collectionName": "components_shared_links",
+  "info": { "displayName": "Ссылка", "icon": "link", "description": "Подпись и адрес: соцсеть, мессенджер" },
+  "options": {},
+  "attributes": {
+    "label": { "type": "string", "required": true },
+    "href": { "type": "string", "required": true }
+  }
+}

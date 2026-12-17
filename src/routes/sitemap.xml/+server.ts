@@ -2,7 +2,7 @@ import { SITE_URL, companyNav, divisions, services } from '#lib/content/site.ts'
 import { getArticles } from '#lib/server/articles.ts';
 import type { RequestHandler } from './$types';
 
-/** Статьи берутся из админки, поэтому на сервере страница собирается при запросе. Демо на Pages по-прежнему готовым HTML. */
+/** Обработчики +server.ts не наследуют prerender от layout: в демо карта сайта собирается файлом, на сервере при запросе. */
 export const prerender = __DEMO__;
 
 export const GET: RequestHandler = async () => {

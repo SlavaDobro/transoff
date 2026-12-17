@@ -1,0 +1,11 @@
+{
+  "kind": "singleType",
+  "collectionName": "vacancies_pages",
+  "info": { "singularName": "vacancies-page", "pluralName": "vacancies-pages", "displayName": "Вакансии", "description": "Страница transoff.ru/vakansii" },
+  "options": { "draftAndPublish": true },
+  "attributes": {
+    "lead": { "type": "text", "required": true },
+    "items": { "type": "component", "repeatable": true, "component": "vacancies.item" },
+    "contact": { "type": "string" }
+  }
+}

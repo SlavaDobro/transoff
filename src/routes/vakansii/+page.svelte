@@ -6,27 +6,37 @@
 
 	let { data }: PageProps = $props();
 	const v = $derived(data.vacancies);
+	// вакансии меняют в админке, поэтому описание для поисковиков собирается из их названий
+	const description = $derived(
+		v.items.length
+			? `Открытые вакансии транспортной компании Трансофф: ${v.items.map((j) => j.title.charAt(0).toLowerCase() + j.title.slice(1)).join(', ')}.`
+			: 'Вакансии транспортной компании Трансофф.'
+	);
 </script>
 
-<Seo
-	title="Вакансии в Трансофф — работа в транспортной компании"
-	description="Открытые вакансии транспортной компании Трансофф: менеджер по продажам, водитель категории C."
-/>
+<Seo title="Вакансии в Трансофф — работа в транспортной компании" {description} />
 
 <PageHero title="Вакансии" lead={v.lead} />
 
 <section class="jobs">
 	<div class="wrap">
-		<ul>
-			{#each v.items as job (job.title)}
-				<li>
-					<h2 class="display h-block">{job.title}</h2>
-					<p>{nbsp(job.text)}</p>
-				</li>
-			{/each}
-		</ul>
+		{#if v.items.length}
+			<ul>
+				{#each v.items as job, i (i)}
+					<li>
+						<h2 class="display h-block">{job.title}</h2>
+						<p>{nbsp(job.text)}</p>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="empty">Сейчас открытых вакансий нет.</p>
+		{/if}
 		{#if v.contact}
-			<p class="contact">Чтобы откликнуться, напишите или позвоните: <strong>{v.contact}</strong></p>
+			<p class="contact">
+				{v.items.length ? 'Чтобы откликнуться, напишите или позвоните:' : 'Резюме можно прислать заранее:'}
+				<strong>{v.contact}</strong>
+			</p>
 		{/if}
 	</div>
 </section>
@@ -46,6 +56,13 @@
 	li p {
 		max-width: 42rem;
 		color: var(--color-body);
+	}
+
+	.empty {
+		padding-block: clamp(1.5rem, 3vw, 2.25rem);
+		border-top: 1px solid var(--color-line);
+		color: var(--color-body);
+		font-size: 1.0625rem;
 	}
 
 	.contact {

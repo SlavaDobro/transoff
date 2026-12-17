@@ -1,0 +1,70 @@
+{
+  "contact": {
+    "phone": "8 (800) 201-77-89",
+    "email": "info@transoff.ru",
+    "address": "Москва, 3-я улица Ямского Поля, 2, корп. 13, БЦ «Ямское Поле»",
+    "metro": "м. Белорусская",
+    "socials": [
+      {
+        "label": "Telegram",
+        "href": "https://t.me/transoffrus"
+      },
+      {
+        "label": "VK",
+        "href": "https://vk.com/transoff"
+      },
+      {
+        "label": "MAX",
+        "href": "https://max.ru/u/f9LHodD0cOKxQqNIoKLjOHF8-fksnFJCubRad3IyiByWKctMrl_G4STQJ7M"
+      }
+    ],
+    "divisions": [
+      {
+        "division": "Межгород",
+        "phone": "+7 (910) 915-20-34",
+        "email": "logist9@transoff.ru",
+        "messengers": [
+          {
+            "label": "MAX",
+            "href": "https://max.ru/u/f9LHodD0cOK-cIKKWJ1F3K2o1f3LZnXVinYekv85VS7S8jaR3a8_3TDYSww"
+          }
+        ]
+      },
+      {
+        "division": "Негабарит",
+        "phone": "+7 915 894-05-78",
+        "email": "logist15@transoff.ru",
+        "messengers": [
+          {
+            "label": "WhatsApp",
+            "href": "https://wa.me/79158940578"
+          },
+          {
+            "label": "MAX",
+            "href": "https://max.ru/u/f9LHodD0cOK7uqjKPPFKjwnb45PXGEiM1No9jmpngFKxgwmfUl6p6ITeRUU"
+          }
+        ]
+      },
+      {
+        "division": "Город",
+        "phone": null,
+        "email": null,
+        "messengers": []
+      }
+    ]
+  },
+  "vacancies": {
+    "lead": "Темп у нас быстрый: каждый день новые заявки, клиенты, водители и сроки. Задача у всех одна: груз должен приехать к клиенту вовремя и целым. Работа постоянная, расти можно внутри компании.",
+    "items": [
+      {
+        "title": "Менеджер по продажам",
+        "text": "Подойдёт тем, кто любит быстрый темп и переговоры. Задачи: поиск новых клиентов, переговоры и заключение сделок, работа с корпоративными клиентами по всей России."
+      },
+      {
+        "title": "Водитель категории C",
+        "text": "Ищем водителей, которые уверенно чувствуют себя за рулём. Задачи: возить грузы по маршрутам компании, укладываться в сроки, соблюдать правила перевозки и отвечать за машину и груз."
+      }
+    ],
+    "contact": "hr@transoff.ru, 8 (920) 095-31-48"
+  }
+}

@@ -2,9 +2,6 @@ import { company } from '#lib/content/site.ts';
 import { getArticles } from '#lib/server/articles.ts';
 import type { PageServerLoad } from './$types';
 
-/** Статьи берутся из админки, поэтому на сервере страница собирается при запросе. Демо на Pages по-прежнему готовым HTML. */
-export const prerender = __DEMO__;
-
 /** Закреплённые статьи. Статью, которой нет (удалили или сменили адрес в админке), пропускаем и пишем в лог. */
 async function pinned() {
 	const articles = await getArticles();

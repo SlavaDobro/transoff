@@ -36,6 +36,10 @@ export type Company = {
 	requisites?: { label: string; value: string }[];
 };
 
+/**
+ * Контакты (phone, email, address, metro, socials) и vacancies на сервере берутся из админки Strapi,
+ * здесь их запасная копия и данные для демо. Править их в админке, не здесь.
+ */
 export const company: Company = {
 	name: 'Трансофф',
 	phone: '8 (800) 201-77-89',

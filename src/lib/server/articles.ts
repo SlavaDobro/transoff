@@ -1,15 +1,10 @@
 import { articles as bundled, type ArticleEntry } from '#lib/content/site.ts';
+import { cached, cmsGet } from './cms.ts';
 
 /**
- * Статьи для страниц сайта.
- * На сервере с админкой (в .env задан CMS_URL, например http://cms:1337) берутся из Strapi:
- * опубликованные статьи, не старше минуты. Если админка не ответила, сайт показывает последнюю
- * полученную копию, а до первого ответа статьи из articles.json. Без CMS_URL (демо на GitHub Pages,
- * разработка) всегда articles.json.
+ * Статьи для страниц сайта: на сервере из админки (раздел «Статья»), без CMS_URL из articles.json.
+ * Кэш и поведение при недоступной админке описаны в cms.ts.
  */
-
-const TTL_MS = 60_000;
-const TIMEOUT_MS = 3_000;
 
 type CmsArticle = {
 	slug: string;
@@ -22,29 +17,8 @@ type CmsArticle = {
 	related?: { slug: string }[];
 };
 
-let cache: { at: number; list: ArticleEntry[] } | null = null;
-let pending: Promise<ArticleEntry[]> | null = null;
-
-export async function getArticles(): Promise<ArticleEntry[]> {
-	const base = process.env.CMS_URL?.replace(/\/+$/, '');
-	if (!base) return bundled;
-	if (cache && Date.now() - cache.at < TTL_MS) return cache.list;
-	// несколько запросов одновременно ждут одну загрузку, а не идут в админку каждый сам
-	pending ??= fetchAll(base)
-		.then((list) => {
-			cache = { at: Date.now(), list };
-			return list;
-		})
-		.catch((err) => {
-			console.error(`[cms] статьи не загрузились (${err}), показываю ${cache ? 'прошлую копию' : 'articles.json'}`);
-			// следующая попытка через минуту, чтобы страницы не ждали недоступную админку на каждом запросе
-			cache = { at: Date.now(), list: cache?.list ?? bundled };
-			return cache.list;
-		})
-		.finally(() => {
-			pending = null;
-		});
-	return pending;
+export function getArticles(): Promise<ArticleEntry[]> {
+	return cached('статьи', fetchAll, bundled);
 }
 
 export async function getArticle(slug: string): Promise<ArticleEntry | undefined> {
@@ -61,9 +35,7 @@ async function fetchAll(base: string): Promise<ArticleEntry[]> {
 			'pagination[pageSize]': '100',
 			'populate[related][fields][0]': 'slug'
 		});
-		const res = await fetch(`${base}/api/articles?${query}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-		if (!res.ok) throw new Error(`HTTP ${res.status}`);
-		const json = (await res.json()) as { data: CmsArticle[]; meta: { pagination: { pageCount: number } } };
+		const json = await cmsGet<{ data: CmsArticle[]; meta: { pagination: { pageCount: number } } }>(base, `/api/articles?${query}`);
 		list.push(...json.data.map(toEntry));
 		if (page >= json.meta.pagination.pageCount) return list;
 	}

@@ -10,9 +10,6 @@ const pick = <T extends Section['type']>(title: string, type: T) => {
 	return section as Extract<Section, { type: T }>;
 };
 
-/** Статьи берутся из админки, поэтому на сервере страница собирается при запросе. Демо на Pages по-прежнему готовым HTML. */
-export const prerender = __DEMO__;
-
 export const load: PageServerLoad = async () => ({
 	stats: company.stats,
 	advantages: company.advantages,

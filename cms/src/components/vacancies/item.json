@@ -1,0 +1,9 @@
+{
+  "collectionName": "components_vacancies_items",
+  "info": { "displayName": "Вакансия", "icon": "briefcase" },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string", "required": true },
+    "text": { "type": "text", "required": true }
+  }
+}
