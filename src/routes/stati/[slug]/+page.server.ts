@@ -1,14 +1,19 @@
 import { error } from '@sveltejs/kit';
-import { articleBySlug } from '#lib/content/site.ts';
+import { getArticles } from '#lib/server/articles.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ params }) => {
-	const article = articleBySlug(params.slug);
+/** Статьи берутся из админки, поэтому на сервере страница собирается при запросе. Демо на Pages по-прежнему готовым HTML. */
+export const prerender = __DEMO__;
+
+export const load: PageServerLoad = async ({ params }) => {
+	const articles = await getArticles();
+	const bySlug = (slug: string) => articles.find((a) => a.slug === slug);
+	const article = bySlug(params.slug);
 	if (!article) error(404, 'Статья не найдена');
 	return {
 		article,
 		related: article.related
-			.map((slug) => articleBySlug(slug))
+			.map(bySlug)
 			.filter((a) => !!a)
 			.map((a) => ({ slug: a.slug, title: a.title, category: a.category }))
 	};

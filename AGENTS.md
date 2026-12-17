@@ -26,6 +26,7 @@
 - Код на сервер идёт только из `github.com/SlavaDobro/transoff`. Адрес сервера и доступы в репозиторий не пиши, он открытый.
 - Пароль sudo сервера не вводи. Команды с `sudo` пользователь запускает сам.
 - Админка Strapi лежит в `cms/` (описание в `cms/README.md`). На сервере включается `COMPOSE_PROFILES=cms` в `.env`, порт только `127.0.0.1:1337`, вход через SSH-туннель. Секреты в `cms/.env` и `cms/db.env`, в git их не клади.
+- Статьи на сервере сайт берёт из Strapi (`CMS_URL=http://cms:1337` в `.env`), код в `src/lib/server/articles.ts`. Страницы со статьями (`/`, `/stati`, `/stati/[slug]`, `/o-kompanii`, `/sitemap.xml`) на сервере не пререндерятся (`prerender = __DEMO__`), в демо собираются из `articles.json`. `articles.json` остаётся запасной копией: новые статьи пишем в админке.
 - `npm install` для `cms/` в OneDrive падает (EPERM/ENOTEMPTY): ставь пакеты в копии вне OneDrive и переноси только `package.json` и `package-lock.json`.
 
 ## Без разрешения пользователя нельзя

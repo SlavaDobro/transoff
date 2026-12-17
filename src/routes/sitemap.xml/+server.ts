@@ -1,7 +1,12 @@
-import { SITE_URL, articles, companyNav, divisions, services } from '#lib/content/site.ts';
+import { SITE_URL, companyNav, divisions, services } from '#lib/content/site.ts';
+import { getArticles } from '#lib/server/articles.ts';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = () => {
+/** Статьи берутся из админки, поэтому на сервере страница собирается при запросе. Демо на Pages по-прежнему готовым HTML. */
+export const prerender = __DEMO__;
+
+export const GET: RequestHandler = async () => {
+	const articles = await getArticles();
 	const urls = [
 		{ loc: '/', priority: '1.0' },
 		...divisions.map((d) => ({ loc: '/' + d.path, priority: '0.9' })),

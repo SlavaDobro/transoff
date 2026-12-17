@@ -28,7 +28,7 @@ docker compose up -d --build
 
 ## Админка (Strapi)
 
-Папка `cms/`: админка Strapi 5 с базой PostgreSQL для текстов, цен и статей. В Docker включается строкой `COMPOSE_PROFILES=cms` в `.env`, секреты создаёт `sh cms/init-env.sh`. Подробно в `cms/README.md`. Сайт пока берёт тексты из `src/lib/content/`, перенос в админку идёт по разделам.
+Папка `cms/`: админка Strapi 5 с базой PostgreSQL для текстов, цен и статей. В Docker включается строкой `COMPOSE_PROFILES=cms` в `.env`, секреты создаёт `sh cms/init-env.sh`. Подробно в `cms/README.md`. Статьи сайт на сервере берёт из админки (переменная `CMS_URL`), не чаще раза в минуту; если админка не отвечает, показывает последнюю полученную копию. Демо на GitHub Pages и разработка без `CMS_URL` берут статьи из `src/lib/content/articles.json`. Остальные тексты пока в `src/lib/content/`.
 
 ## Переменные окружения
 
@@ -39,6 +39,7 @@ docker compose up -d --build
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Отправка заявок в Telegram |
 | `LEAD_WEBHOOK_URL` | POST с JSON заявки в CRM |
 | `LEADS_FILE` | Файл с копией каждой заявки |
+| `CMS_URL` | Адрес админки Strapi для статей, в Docker `http://cms:1337`. Без него статьи из `articles.json` |
 
 ## Где что лежит
 

@@ -9,6 +9,7 @@ export { company, divisions, services };
 export const SITE_URL = 'https://transoff.ru';
 
 export type ArticleEntry = Article & { related: string[] };
+/** Статьи для демо и запасной вариант. На сервере с админкой страницы берут статьи через #lib/server/articles.ts. */
 export const articles = rawArticles as ArticleEntry[];
 
 export const divisionById = Object.fromEntries(divisions.map((d) => [d.id, d])) as Record<
@@ -22,10 +23,6 @@ export function servicesOf(id: DivisionId): Service[] {
 
 export function serviceByPath(path: string): Service | undefined {
 	return services.find((s) => s.path === path);
-}
-
-export function articleBySlug(slug: string): ArticleEntry | undefined {
-	return articles.find((a) => a.slug === slug);
 }
 
 export const companyNav = [

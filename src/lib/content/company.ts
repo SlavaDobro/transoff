@@ -18,7 +18,7 @@ export type Company = {
 		ceo: { role: string; name: string; quote: string; photoAlt: string; telegram: { label: string; href: string } };
 		/** Корпоративная культура: принцип и его фото (static/culture). focus: какую часть кадра беречь при обрезке. */
 		culture: { title: string; text: string; items: { title: string; text: string; photo: string; alt: string; focus?: string; focusPhone?: string }[] };
-		/** Карусель под «Корпоративной культурой». slug: статья из articles.json, photo: обложка из static/articles, focus: какую часть кадра беречь. */
+		/** Карусель под «Корпоративной культурой». slug: адрес статьи (в админке или articles.json), photo: обложка из static/articles, focus: какую часть кадра беречь. */
 		articles: { title: string; pinned: { slug: string; photo: string; alt: string; focus?: string }[] };
 		/** Поле из 1000 огоньков: заказы за месяц. */
 		month: { title: string; text: string; facts: string[] };
