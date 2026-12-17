@@ -1,0 +1,9 @@
+{
+  "collectionName": "components_sections_texts",
+  "info": { "displayName": "Текст", "icon": "feather", "description": "Заголовок и абзацы" },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string", "required": true },
+    "paragraphs": { "type": "text", "required": true }
+  }
+}

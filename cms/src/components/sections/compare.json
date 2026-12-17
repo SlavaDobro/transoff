@@ -1,0 +1,14 @@
+{
+  "collectionName": "components_sections_compares",
+  "info": { "displayName": "Сравнение", "icon": "layer", "description": "Два варианта бок о бок" },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string", "required": true },
+    "intro": { "type": "text" },
+    "leftTitle": { "type": "string", "required": true },
+    "leftItems": { "type": "text", "required": true },
+    "rightTitle": { "type": "string", "required": true },
+    "rightItems": { "type": "text", "required": true },
+    "note": { "type": "text" }
+  }
+}

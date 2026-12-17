@@ -1,0 +1,10 @@
+{
+  "collectionName": "components_sections_steps",
+  "info": { "displayName": "Шаги", "icon": "oneToMany", "description": "Нумерованные шаги по порядку" },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string", "required": true },
+    "intro": { "type": "text" },
+    "items": { "type": "component", "repeatable": true, "component": "sections.item" }
+  }
+}

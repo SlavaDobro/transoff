@@ -1,0 +1,9 @@
+{
+  "collectionName": "components_shared_specs",
+  "info": { "displayName": "Характеристика", "icon": "priceTag" },
+  "options": {},
+  "attributes": {
+    "label": { "type": "string", "required": true },
+    "value": { "type": "string", "required": true }
+  }
+}

@@ -1,12 +1,13 @@
 import type { Core } from '@strapi/strapi';
 
-// Что сайт может читать без ключа: опубликованные статьи, контакты и вакансии. Права выдаются роли Public при запуске,
+// Что сайт может читать без ключа: опубликованные статьи, услуги, контакты и вакансии. Права выдаются роли Public при запуске,
 // если их ещё нет. Убрать доступ можно в админке: Настройки → Users & Permissions → Роли → Public.
 const PUBLIC_ACTIONS = [
   'api::article.article.find',
   'api::article.article.findOne',
   'api::contact.contact.find',
   'api::vacancies-page.vacancies-page.find',
+  'api::service.service.find',
 ];
 
 export async function grantPublicRead(strapi: Core.Strapi) {

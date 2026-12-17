@@ -1,0 +1,12 @@
+{
+  "collectionName": "components_sections_tables",
+  "info": { "displayName": "Таблица", "icon": "grid" },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string", "required": true },
+    "intro": { "type": "text" },
+    "head": { "type": "text", "required": true },
+    "rows": { "type": "component", "repeatable": true, "component": "sections.table-row" },
+    "note": { "type": "text" }
+  }
+}

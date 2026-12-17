@@ -1,0 +1,24 @@
+{
+  "kind": "collectionType",
+  "collectionName": "services",
+  "info": { "singularName": "service", "pluralName": "services", "displayName": "Услуга", "description": "Страницы услуг направлений: transoff.ru/<направление>/<адрес>" },
+  "options": { "draftAndPublish": true },
+  "attributes": {
+    "navTitle": { "type": "string", "required": true, "maxLength": 60 },
+    "division": { "type": "enumeration", "enum": ["Межгород", "Негабарит", "Город"], "required": true },
+    "slug": { "type": "uid", "targetField": "navTitle", "required": true },
+    "position": { "type": "integer", "required": true, "default": 100 },
+    "navNote": { "type": "string", "required": true, "maxLength": 120 },
+    "title": { "type": "string", "required": true, "maxLength": 120 },
+    "lead": { "type": "text", "required": true, "maxLength": 600 },
+    "metaTitle": { "type": "string", "required": true, "maxLength": 80 },
+    "metaDescription": { "type": "text", "required": true, "maxLength": 200 },
+    "vehicle": { "type": "enumeration", "enum": ["Газель", "Пятитонник", "Еврофура", "Сборный рейс", "Трал"] },
+    "specs": { "type": "component", "repeatable": true, "component": "shared.spec" },
+    "sections": {
+      "type": "dynamiczone",
+      "components": ["sections.text", "sections.list", "sections.steps", "sections.table", "sections.compare"]
+    },
+    "faq": { "type": "component", "repeatable": true, "component": "shared.faq" }
+  }
+}

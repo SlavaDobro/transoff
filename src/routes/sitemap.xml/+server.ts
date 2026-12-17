@@ -1,12 +1,13 @@
-import { SITE_URL, companyNav, divisions, services } from '#lib/content/site.ts';
+import { SITE_URL, companyNav, divisions } from '#lib/content/site.ts';
 import { getArticles } from '#lib/server/articles.ts';
+import { getServices } from '#lib/server/services.ts';
 import type { RequestHandler } from './$types';
 
 /** Обработчики +server.ts не наследуют prerender от layout: в демо карта сайта собирается файлом, на сервере при запросе. */
 export const prerender = __DEMO__;
 
 export const GET: RequestHandler = async () => {
-	const articles = await getArticles();
+	const [articles, services] = await Promise.all([getArticles(), getServices()]);
 	const urls = [
 		{ loc: '/', priority: '1.0' },
 		...divisions.map((d) => ({ loc: '/' + d.path, priority: '0.9' })),

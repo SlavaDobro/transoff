@@ -1,0 +1,10 @@
+{
+  "collectionName": "components_sections_lists",
+  "info": { "displayName": "Список", "icon": "bulletList", "description": "Преимущества, условия, виды груза" },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string", "required": true },
+    "intro": { "type": "text" },
+    "items": { "type": "component", "repeatable": true, "component": "sections.item" }
+  }
+}

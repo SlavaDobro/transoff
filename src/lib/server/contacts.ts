@@ -1,11 +1,11 @@
 import { company, nav, type Nav } from '#lib/content/site.ts';
-import type { DivisionId } from '#lib/content/types.ts';
 import { tel } from '#lib/format.ts';
-import { cached, cmsGet } from './cms.ts';
+import { cached, cmsGet, DIVISION_IDS } from './cms.ts';
+import { getServices } from './services.ts';
 
 /**
- * Навигация для шапки, подвала и формы с контактами из админки (раздел «Контакты»):
- * общая линия, почта, адрес, соцсети и прямые линии направлений. Без CMS_URL всё из company.ts и divisions.ts.
+ * Навигация для шапки, подвала и формы. Из админки: контакты (общая линия, почта, адрес, соцсети,
+ * прямые линии направлений) и список услуг. Без CMS_URL всё из файлов src/lib/content.
  */
 
 type Link = { label: string; href: string };
@@ -18,16 +18,26 @@ type CmsContacts = {
 	divisions?: { division: string; phone?: string | null; email?: string | null; messengers?: Link[] }[];
 };
 
-const DIVISION_IDS: Record<string, DivisionId> = { Межгород: 'mezhgorod', Негабарит: 'negabarit', Город: 'gorod' };
-
 const links = (list: Link[] | undefined) => (list ?? []).map(({ label, href }) => ({ label, href }));
 const orUndefined = (v: string | null | undefined) => (v ? v : undefined);
 
-export function getNav(): Promise<Nav> {
-	return cached('контакты', loadNav, nav);
+export async function getNav(): Promise<Nav> {
+	const [withContacts, services] = await Promise.all([cached('контакты', loadContacts, nav), getServices()]);
+	return {
+		divisions: withContacts.divisions,
+		services: services.map((s) => ({
+			path: s.path,
+			division: s.division,
+			title: s.navTitle,
+			note: s.navNote,
+			vehicle: s.vehicle
+		})),
+		company: withContacts.company,
+		links: withContacts.links
+	};
 }
 
-async function loadNav(base: string): Promise<Nav> {
+async function loadContacts(base: string): Promise<Nav> {
 	const query = new URLSearchParams({
 		'populate[socials]': 'true',
 		'populate[divisions][populate][messengers]': 'true'

@@ -6,6 +6,11 @@
  * а до первого ответа данные из файлов; следующая попытка не раньше чем через минуту.
  */
 
+import type { DivisionId } from '#lib/content/types.ts';
+
+/** Направления в админке называются по-русски, на сайте у них id. */
+export const DIVISION_IDS: Record<string, DivisionId> = { Межгород: 'mezhgorod', Негабарит: 'negabarit', Город: 'gorod' };
+
 const TTL_MS = 60_000;
 const TIMEOUT_MS = 3_000;
 

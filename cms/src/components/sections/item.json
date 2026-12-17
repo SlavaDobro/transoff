@@ -1,0 +1,9 @@
+{
+  "collectionName": "components_sections_items",
+  "info": { "displayName": "Пункт", "icon": "bulletList" },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string" },
+    "text": { "type": "text", "required": true }
+  }
+}

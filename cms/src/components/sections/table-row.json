@@ -1,0 +1,8 @@
+{
+  "collectionName": "components_sections_table_rows",
+  "info": { "displayName": "Строка таблицы", "icon": "layout" },
+  "options": {},
+  "attributes": {
+    "cells": { "type": "text", "required": true }
+  }
+}

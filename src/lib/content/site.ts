@@ -2,8 +2,9 @@ import { company } from './company';
 import { divisions } from './divisions';
 import { services } from './services';
 import rawArticles from './articles.json';
-import type { Article, Division, DivisionId, Service, VehicleId } from './types';
+import type { Article, Division, DivisionId, VehicleId } from './types';
 
+/** Услуги для демо и запасной вариант. На сервере с админкой страницы берут их через #lib/server/services.ts. */
 export { company, divisions, services };
 
 export const SITE_URL = 'https://transoff.ru';
@@ -16,14 +17,6 @@ export const divisionById = Object.fromEntries(divisions.map((d) => [d.id, d])) 
 	DivisionId,
 	Division
 >;
-
-export function servicesOf(id: DivisionId): Service[] {
-	return services.filter((s) => s.division === id);
-}
-
-export function serviceByPath(path: string): Service | undefined {
-	return services.find((s) => s.path === path);
-}
 
 export const companyNav = [
 	{ href: '/o-kompanii', label: 'О компании' },

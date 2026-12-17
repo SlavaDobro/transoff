@@ -21,10 +21,11 @@ docker compose up -d --build
 - **Статьи** (`src/api/article`): заголовок, адрес страницы, рубрика, дата, подводка, описание для поисковиков, текст (HTML-блоки сайта) и «Читайте также».
 - **Контакты** (`src/api/contact`, одна запись): общий телефон, почта, адрес, метро, соцсети и прямые линии направлений (Межгород, Негабарит, Город). Это шапка, подвал, форма заявки и страница «Контакты».
 - **Вакансии** (`src/api/vacancies-page`, одна запись): текст под заголовком, список вакансий, куда откликаться.
+- **Услуги** (`src/api/service`): страницы `transoff.ru/<направление>/<адрес>`. Название и подпись в меню, порядок, заголовки, рисунок машины, характеристики с ценой, разделы страницы и вопросы. Разделы собираются из блоков `src/components/sections` (текст, список, шаги, таблица, сравнение), их же возьмут страницы направлений.
 
 Подписи полей на русском ставит `src/labels.ts` при запуске.
 
-Сайт читает опубликованные статьи, контакты и вакансии (`/api/articles`, `/api/contact`, `/api/vacancies-page`) без ключа (роль Public, права выдаёт `src/public-access.ts`). Черновики через эти адреса не отдаются, даже с `status=draft`.
+Сайт читает опубликованные статьи, услуги, контакты и вакансии (`/api/articles`, `/api/services`, `/api/contact`, `/api/vacancies-page`) без ключа (роль Public, права выдаёт `src/public-access.ts`). Черновики через эти адреса не отдаются, даже с `status=draft`.
 
 Структура разделов меняется только в коде: на сервере Strapi работает в боевом режиме, там конструктор разделов выключен. После правки схемы: `git pull && docker compose up -d --build`.
 
@@ -32,7 +33,7 @@ docker compose up -d --build
 
 ```sh
 docker compose exec -T cms node scripts/import-articles.js < src/lib/content/articles.json
-docker compose exec -T cms node scripts/import-content.js   # контакты и вакансии из seed/content.json
+docker compose exec -T cms node scripts/import-content.js   # контакты, вакансии, услуги из seed/content.json
 ```
 
 ## Подключение Claude
