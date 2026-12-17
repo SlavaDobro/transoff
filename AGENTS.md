@@ -25,6 +25,8 @@
 - Обновление сервера: `cd ~/transoff && git pull && docker compose up -d --build`. Само по пушу сервер не обновляется.
 - Код на сервер идёт только из `github.com/SlavaDobro/transoff`. Адрес сервера и доступы в репозиторий не пиши, он открытый.
 - Пароль sudo сервера не вводи. Команды с `sudo` пользователь запускает сам.
+- Админка Strapi лежит в `cms/` (описание в `cms/README.md`). На сервере включается `COMPOSE_PROFILES=cms` в `.env`, порт только `127.0.0.1:1337`, вход через SSH-туннель. Секреты в `cms/.env` и `cms/db.env`, в git их не клади.
+- `npm install` для `cms/` в OneDrive падает (EPERM/ENOTEMPTY): ставь пакеты в копии вне OneDrive и переноси только `package.json` и `package-lock.json`.
 
 ## Без разрешения пользователя нельзя
 

@@ -1,0 +1,11 @@
+# локальная база, сборка админки, загруженные файлы и служебные файлы Strapi
+.tmp/
+dist/
+build/
+.strapi/
+.strapi-updater.json
+public/uploads/*
+!public/uploads/.gitkeep
+types/generated/
+.env
+db.env

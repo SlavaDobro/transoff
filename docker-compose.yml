@@ -13,5 +13,36 @@ services:
     volumes:
       - leads:/data
 
+  # Админка Strapi (папка cms). Включается строкой COMPOSE_PROFILES=cms в .env.
+  # Секреты в cms/.env и cms/db.env, их создаёт sh cms/init-env.sh.
+  # Порт открыт только на самом сервере: заходить через SSH-туннель на 1337.
+  cms:
+    profiles: [cms]
+    build: ./cms
+    restart: unless-stopped
+    depends_on:
+      cmsdb:
+        condition: service_healthy
+    env_file: cms/.env
+    ports:
+      - "127.0.0.1:1337:1337"
+    volumes:
+      - cms-uploads:/opt/app/public/uploads
+
+  cmsdb:
+    profiles: [cms]
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: cms/db.env
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U strapi -d strapi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - cms-db:/var/lib/postgresql/data
+
 volumes:
   leads:
+  cms-uploads:
+  cms-db:
