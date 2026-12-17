@@ -40,7 +40,7 @@
 <PageHero title="О компании" lead={about.lead}>
 	{#snippet aside()}
 		<dl class="stats">
-			{#each data.stats as stat (stat.label)}
+			{#each data.stats as stat, ix (ix)}
 				<div>
 					<dt>{stat.label}</dt>
 					<dd class="display nums">{stat.value}</dd>
@@ -75,7 +75,7 @@
 			<h2 class="display h-section" id="month-title">{about.month.title}</h2>
 			<p class="lead">{nbsp(about.month.text)}</p>
 			<ul class="facts">
-				{#each about.month.facts as fact (fact)}
+				{#each about.month.facts as fact, ix (ix)}
 					<li>{nbsp(fact)}</li>
 				{/each}
 			</ul>
@@ -120,7 +120,7 @@
 	<div class="wrap grid-2">
 		<h2 class="display h-block">На чём держится работа</h2>
 		<ul>
-			{#each about.values as value (value.title)}
+			{#each about.values as value, ix (ix)}
 				<li>
 					<h3>{value.title}</h3>
 					<p>{nbsp(value.text)}</p>
@@ -135,7 +135,7 @@
 	<div class="wrap">
 		<h2 class="display h-block" id="reviews-title">Что пишут клиенты</h2>
 		<ul class="quotes">
-			{#each data.reviews as r (r.name)}
+			{#each data.reviews as r, ix (ix)}
 				<li>
 					<blockquote>
 						<p>{nbsp(r.text)}</p>

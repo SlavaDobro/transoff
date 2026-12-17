@@ -21,18 +21,18 @@
 	let { d }: { d: Division } = $props();
 
 	type Of<T extends Section['type']> = Extract<Section, { type: T }>;
-	/** Раздел по заголовку. Если текст переименуют, страница упадёт при сборке, а не покажет пустой блок. */
-	function sec<T extends Section['type']>(title: string, type: T): Of<T> {
-		const s = d.sections.find((x) => x.title === title && x.type === type);
-		if (!s) throw new Error(`Город: нет раздела «${title}»`);
+	/** Раздел по номеру блока (division-blocks.ts): заголовки меняют в админке, номера и типы задаёт вёрстка. */
+	function sec<T extends Section['type']>(i: number, type: T): Of<T> {
+		const s = d.sections[i];
+		if (s?.type !== type) throw new Error(`Город: раздел ${i} не ${type}`);
 		return s as Of<T>;
 	}
 
-	const geo = $derived(sec('Не только Москва', 'text'));
-	const fleet = $derived(sec('Какая машина подходит для города', 'table'));
-	const windows = $derived(sec('Окна выгрузки и время подачи', 'text'));
-	const moscow = $derived(sec('Въезд грузовиков в Москву', 'text'));
-	const brief = $derived(sec('Что сообщить логисту', 'list'));
+	const geo = $derived(sec(0, 'text'));
+	const fleet = $derived(sec(1, 'table'));
+	const windows = $derived(sec(2, 'text'));
+	const moscow = $derived(sec(3, 'text'));
+	const brief = $derived(sec(4, 'list'));
 
 	/** Строка таблицы «Газель и аналоги, до 1,5 т» → название и грузоподъёмность крупно. */
 	const cars = $derived(
@@ -94,7 +94,7 @@
 	<div class="wrap">
 		<h2 class="display h-section" id="fleet-title">{fleet.title}</h2>
 		<ul class="plates">
-			{#each cars as c (c.name)}
+			{#each cars as c, ix (ix)}
 				<li class="plate">
 					<p class="load display nums" aria-hidden="true"><small>до</small>{c.value}<span>{c.unit}</span></p>
 					<h3>{c.name}, до {c.value} {c.unit}</h3>

@@ -2,10 +2,11 @@ import { company, nav, type Nav } from '#lib/content/site.ts';
 import { tel } from '#lib/format.ts';
 import { cached, cmsGet, DIVISION_IDS } from './cms.ts';
 import { getServices } from './services.ts';
+import { getDivision } from './pages.ts';
 
 /**
  * Навигация для шапки, подвала и формы. Из админки: контакты (общая линия, почта, адрес, соцсети,
- * прямые линии направлений) и список услуг. Без CMS_URL всё из файлов src/lib/content.
+ * прямые линии направлений), список услуг, подписи и пункты направлений. Без CMS_URL всё из файлов src/lib/content.
  */
 
 type Link = { label: string; href: string };
@@ -22,9 +23,14 @@ const links = (list: Link[] | undefined) => (list ?? []).map(({ label, href }) =
 const orUndefined = (v: string | null | undefined) => (v ? v : undefined);
 
 export async function getNav(): Promise<Nav> {
-	const [withContacts, services] = await Promise.all([cached('контакты', loadContacts, nav), getServices()]);
+	const [withContacts, services, ...texts] = await Promise.all([
+		cached('контакты', loadContacts, nav),
+		getServices(),
+		...nav.divisions.map((d) => getDivision(d.id))
+	]);
 	return {
-		divisions: withContacts.divisions,
+		// подпись и пункты направления в меню из страницы направления в админке
+		divisions: withContacts.divisions.map((d, i) => ({ ...d, lead: texts[i].lead, points: texts[i].points })),
 		services: services.map((s) => ({
 			path: s.path,
 			division: s.division,

@@ -1,0 +1,25 @@
+{
+  "kind": "singleType",
+  "collectionName": "home_pages",
+  "info": {
+    "singularName": "home-page",
+    "pluralName": "home-pages",
+    "displayName": "Главная",
+    "description": "Цифры и преимущества на главной (цифры также на странице «О компании»)"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "stats": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.stat"
+    },
+    "advantages": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.point"
+    }
+  }
+}

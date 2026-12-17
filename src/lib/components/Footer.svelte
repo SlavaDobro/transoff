@@ -28,7 +28,7 @@
 							{#each list as s (s.path)}
 								<li><a href={url(`/${s.path}`)}>{s.title}</a></li>
 							{:else}
-								{#each d.points as point (point)}
+								{#each d.points as point, ix (ix)}
 									<li class="point">{point}</li>
 								{/each}
 							{/each}
@@ -47,7 +47,7 @@
 						{#each nav.links as link (link.href)}
 							<li><a href={url(link.href)}>{link.label}</a></li>
 						{/each}
-						{#each nav.company.socials as social (social.href)}
+						{#each nav.company.socials as social, ix (ix)}
 							<li><a href={social.href} target="_blank" rel="noopener">{social.label}</a></li>
 						{/each}
 					</ul>

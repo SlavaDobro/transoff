@@ -9,7 +9,7 @@
 	<div class="wrap row">
 		<h2 class="display h-block">{title}</h2>
 		<div class="list">
-			{#each items as item (item.q)}
+			{#each items as item, ix (ix)}
 				<details>
 					<summary>{nbsp(item.q)}</summary>
 					<p>{nbsp(item.a)}</p>

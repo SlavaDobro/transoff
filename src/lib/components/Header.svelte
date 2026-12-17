@@ -104,7 +104,7 @@
 								</ul>
 							{:else}
 								<ul>
-									{#each d.points as point (point)}
+									{#each d.points as point, ix (ix)}
 										<li class="point">{point}</li>
 									{/each}
 								</ul>
@@ -153,7 +153,7 @@
 				{:else}
 					<!-- у города нет отдельных услуг: коротко о том, что он даёт -->
 					<ul class="menu-points">
-						{#each d.points as point (point)}
+						{#each d.points as point, ix (ix)}
 							<li>{point}</li>
 						{/each}
 					</ul>

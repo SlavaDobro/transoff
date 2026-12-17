@@ -1,11 +1,11 @@
-import { company } from '#lib/content/site.ts';
 import { getArticles } from '#lib/server/articles.ts';
+import { getAbout, getHome } from '#lib/server/pages.ts';
 import type { PageServerLoad } from './$types';
 
 /** Закреплённые статьи. Статью, которой нет (удалили или сменили адрес в админке), пропускаем и пишем в лог. */
-async function pinned() {
+async function pinned(list: { slug: string; photo: string; alt: string; focus?: string }[]) {
 	const articles = await getArticles();
-	return company.about.articles.pinned.flatMap((pin) => {
+	return list.flatMap((pin) => {
 		const article = articles.find((a) => a.slug === pin.slug);
 		if (!article) {
 			console.error(`[o-kompanii] закреплённой статьи «${pin.slug}» нет: обновите about.articles в company.ts`);
@@ -16,9 +16,7 @@ async function pinned() {
 	});
 }
 
-export const load: PageServerLoad = async () => ({
-	about: company.about,
-	pinned: await pinned(),
-	stats: company.stats,
-	reviews: company.reviews
-});
+export const load: PageServerLoad = async () => {
+	const [{ about, reviews }, { stats }] = await Promise.all([getAbout(), getHome()]);
+	return { about, pinned: await pinned(about.articles.pinned), stats, reviews };
+};

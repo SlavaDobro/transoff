@@ -1,0 +1,18 @@
+{
+  "collectionName": "components_shared_points",
+  "info": {
+    "displayName": "Пункт с заголовком",
+    "icon": "check"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "text": {
+      "type": "text",
+      "required": true
+    }
+  }
+}

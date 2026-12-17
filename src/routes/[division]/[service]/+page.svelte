@@ -39,7 +39,7 @@
 		{/if}
 		{#if s.specs?.length}
 			<dl class="nums">
-				{#each s.specs as spec (spec.label)}
+				{#each s.specs as spec, ix (ix)}
 					<div><dt>{spec.label}</dt><dd>{spec.value}</dd></div>
 				{/each}
 			</dl>

@@ -7,6 +7,7 @@
 import { company } from '#lib/content/company.ts';
 import { divisions } from '#lib/content/divisions.ts';
 import { services } from '#lib/content/services.ts';
+import { DIVISION_BLOCKS } from '#lib/content/division-blocks.ts';
 import type { DivisionId, Section, VehicleId } from '#lib/content/types.ts';
 
 const DIVISIONS: Record<DivisionId, string> = { mezhgorod: 'Межгород', negabarit: 'Негабарит', gorod: 'Город' };
@@ -55,6 +56,30 @@ function section(s: Section) {
 	}
 }
 
+/** Страница направления: общие поля и разделы по именам блоков из division-blocks.ts. */
+function divisionPage(id: DivisionId) {
+	const d = divisions.find((x) => x.id === id)!;
+	const blocks = DIVISION_BLOCKS[id];
+	if (blocks.length !== d.sections.length) throw new Error(`${id}: в division-blocks.ts ${blocks.length} блоков, в divisions.ts ${d.sections.length} разделов`);
+	return {
+		title: d.title,
+		lead: d.lead,
+		metaTitle: d.metaTitle,
+		metaDescription: d.metaDescription,
+		points: d.points.join('\n'),
+		...Object.fromEntries(
+			blocks.map((name, i) => {
+				// одиночный блок, не динамическая зона: тип задан схемой, __component не нужен
+				const { __component: _c, ...block } = section(d.sections[i]);
+				return [name, block];
+			})
+		),
+		faq: (d.faq ?? []).map(({ q, a }) => ({ question: q, answer: a }))
+	};
+}
+
+const about = company.about;
+
 const seed = {
 	contact: {
 		phone: company.phone,
@@ -74,6 +99,33 @@ const seed = {
 		items: company.vacancies.items.map(({ title, text }) => ({ title, text })),
 		contact: company.vacancies.contact ?? null
 	},
+	home: {
+		stats: company.stats.map(({ value, label }) => ({ value, label })),
+		advantages: company.advantages.map(({ title, text }) => ({ title, text }))
+	},
+	about: {
+		lead: about.lead,
+		title: about.title,
+		intro: about.intro.join('\n\n'),
+		ceoName: about.ceo.name,
+		ceoRole: about.ceo.role,
+		ceoQuote: about.ceo.quote,
+		ceoTelegramLabel: about.ceo.telegram.label,
+		ceoTelegramHref: about.ceo.telegram.href,
+		cultureTitle: about.culture.title,
+		cultureText: about.culture.text,
+		cultureItems: about.culture.items.map(({ title, text }) => ({ title, text })),
+		articlesTitle: about.articles.title,
+		monthTitle: about.month.title,
+		monthText: about.month.text,
+		monthFacts: about.month.facts.join('\n'),
+		fleetTitle: about.fleet.title,
+		values: about.values.map(({ title, text }) => ({ title, text })),
+		reviews: company.reviews.map(({ name, text }) => ({ name, text }))
+	},
+	mezhgorod: divisionPage('mezhgorod'),
+	negabarit: divisionPage('negabarit'),
+	gorod: divisionPage('gorod'),
 	services: services.map((s, i) => ({
 		navTitle: s.navTitle,
 		division: DIVISIONS[s.division],

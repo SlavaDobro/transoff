@@ -120,7 +120,7 @@
 	<div class="wrap">
 		<h2 class="display h-section facts-title" id="facts-title">Почему выбирают Трансофф</h2>
 		<dl>
-			{#each data.stats as stat, i (stat.label)}
+			{#each data.stats as stat, i (i)}
 				<div>
 					<dt>{stat.label}</dt>
 					<dd class="display nums" use:countUp={i * 120}>{stat.value}</dd>
@@ -128,7 +128,7 @@
 			{/each}
 		</dl>
 		<ul class="advantages" id="advantages" class:open={allAdvantages}>
-			{#each data.advantages as a, i (a.title)}
+			{#each data.advantages as a, i (i)}
 				<li class:extra={i >= FIRST}>
 					<h3>{a.title}</h3>
 					<p>{nbsp(a.text)}</p>
@@ -160,7 +160,7 @@
 		<div>
 			<h2 class="display h-block perks-title">Что вы получаете</h2>
 			<ul class="perks">
-				{#each data.perks as perk (perk.title)}
+				{#each data.perks as perk, ix (ix)}
 					<li>
 						<h3>{perk.title}</h3>
 						<p>{nbsp(perk.text)}</p>

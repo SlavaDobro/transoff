@@ -1,5 +1,5 @@
 'use strict';
-// Переносит в админку контакты, вакансии и услуги из seed/content.json (так они были в коде сайта на момент переноса).
+// Переносит в админку тексты сайта (контакты, вакансии, услуги, главная, «О компании», направления) из seed/content.json (так они были в коде сайта на момент переноса).
 // Запуск на сервере из корня репозитория:
 //   docker compose exec -T cms node scripts/import-content.js
 // Раздел, в котором в админке уже есть хоть одна запись, не трогает: повторный запуск ничего не затрёт.
@@ -11,6 +11,11 @@ const SECTIONS = [
   { uid: 'api::contact.contact', key: 'contact', name: 'Контакты' },
   { uid: 'api::vacancies-page.vacancies-page', key: 'vacancies', name: 'Вакансии' },
   { uid: 'api::service.service', key: 'services', name: 'Услуги' },
+  { uid: 'api::home-page.home-page', key: 'home', name: 'Главная' },
+  { uid: 'api::about-page.about-page', key: 'about', name: 'О компании' },
+  { uid: 'api::mezhgorod-page.mezhgorod-page', key: 'mezhgorod', name: 'Направление: Межгород' },
+  { uid: 'api::negabarit-page.negabarit-page', key: 'negabarit', name: 'Направление: Негабарит' },
+  { uid: 'api::gorod-page.gorod-page', key: 'gorod', name: 'Направление: Город' },
 ];
 
 async function main() {

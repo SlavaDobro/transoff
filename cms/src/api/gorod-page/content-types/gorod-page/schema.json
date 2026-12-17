@@ -1,0 +1,74 @@
+{
+  "kind": "singleType",
+  "collectionName": "gorod_pages",
+  "info": {
+    "singularName": "gorod-page",
+    "pluralName": "gorod-pages",
+    "displayName": "Направление: Город",
+    "description": "Страница transoff.ru/gorod"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true,
+      "maxLength": 120
+    },
+    "lead": {
+      "type": "text",
+      "required": true,
+      "maxLength": 600
+    },
+    "metaTitle": {
+      "type": "string",
+      "required": true,
+      "maxLength": 80
+    },
+    "metaDescription": {
+      "type": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    "points": {
+      "type": "text",
+      "required": true
+    },
+    "geo": {
+      "type": "component",
+      "repeatable": false,
+      "component": "sections.text",
+      "required": true
+    },
+    "fleet": {
+      "type": "component",
+      "repeatable": false,
+      "component": "sections.table",
+      "required": true
+    },
+    "windows": {
+      "type": "component",
+      "repeatable": false,
+      "component": "sections.text",
+      "required": true
+    },
+    "moscow": {
+      "type": "component",
+      "repeatable": false,
+      "component": "sections.text",
+      "required": true
+    },
+    "brief": {
+      "type": "component",
+      "repeatable": false,
+      "component": "sections.list",
+      "required": true
+    },
+    "faq": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.faq"
+    }
+  }
+}

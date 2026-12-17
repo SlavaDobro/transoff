@@ -1,0 +1,90 @@
+{
+  "kind": "singleType",
+  "collectionName": "about_pages",
+  "info": {
+    "singularName": "about-page",
+    "pluralName": "about-pages",
+    "displayName": "О компании",
+    "description": "Страница transoff.ru/o-kompanii"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "lead": {
+      "type": "text",
+      "required": true
+    },
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "intro": {
+      "type": "text",
+      "required": true
+    },
+    "ceoName": {
+      "type": "string",
+      "required": true
+    },
+    "ceoRole": {
+      "type": "string",
+      "required": true
+    },
+    "ceoQuote": {
+      "type": "text",
+      "required": true
+    },
+    "ceoTelegramLabel": {
+      "type": "string",
+      "required": true
+    },
+    "ceoTelegramHref": {
+      "type": "string",
+      "required": true
+    },
+    "cultureTitle": {
+      "type": "string",
+      "required": true
+    },
+    "cultureText": {
+      "type": "text",
+      "required": true
+    },
+    "cultureItems": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.point"
+    },
+    "articlesTitle": {
+      "type": "string",
+      "required": true
+    },
+    "monthTitle": {
+      "type": "string",
+      "required": true
+    },
+    "monthText": {
+      "type": "text",
+      "required": true
+    },
+    "monthFacts": {
+      "type": "text",
+      "required": true
+    },
+    "fleetTitle": {
+      "type": "string",
+      "required": true
+    },
+    "values": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.point"
+    },
+    "reviews": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.review"
+    }
+  }
+}

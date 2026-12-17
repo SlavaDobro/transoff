@@ -166,7 +166,7 @@
 						{#if row.email}<a class="link" href="mailto:{row.email}">{row.email}</a>{/if}
 						{#if row.messengers.length}
 							<span class="chips">
-								{#each row.messengers as m (m.href)}
+								{#each row.messengers as m, ix (ix)}
 									<a class="chip" href={m.href} target="_blank" rel="noopener">{m.label}</a>
 								{/each}
 							</span>
@@ -210,7 +210,7 @@
 		<div class="socials">
 			<span>Мы в соцсетях</span>
 			<span class="chips">
-				{#each c.socials as s (s.href)}
+				{#each c.socials as s, ix (ix)}
 					<a class="chip chip-dark" href={s.href} target="_blank" rel="noopener">{s.label}</a>
 				{/each}
 			</span>

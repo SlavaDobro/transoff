@@ -60,7 +60,7 @@
 			</div>
 
 			<ul class="rules">
-				{#each culture.items as item, i (item.title)}
+				{#each culture.items as item, i (i)}
 					<li>
 						<button type="button" aria-pressed={active === i} onclick={() => (active = i)}>
 							<span class="rule-title">{item.title}</span>

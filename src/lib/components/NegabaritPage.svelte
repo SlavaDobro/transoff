@@ -21,23 +21,23 @@
 	let { d, services }: { d: Division; services: Service[] } = $props();
 
 	type Of<T extends Section['type']> = Extract<Section, { type: T }>;
-	/** Раздел по заголовку. Если текст переименуют, страница упадёт при сборке, а не покажет пустой блок. */
-	function sec<T extends Section['type']>(title: string, type: T): Of<T> {
-		const s = d.sections.find((x) => x.title === title && x.type === type);
-		if (!s) throw new Error(`Негабарит: нет раздела «${title}»`);
+	/** Раздел по номеру блока (division-blocks.ts): заголовки меняют в админке, номера и типы задаёт вёрстка. */
+	function sec<T extends Section['type']>(i: number, type: T): Of<T> {
+		const s = d.sections[i];
+		if (s?.type !== type) throw new Error(`Негабарит: раздел ${i} не ${type}`);
 		return s as Of<T>;
 	}
 
-	const intro = $derived(sec('Считаем под ваш груз', 'text'));
-	const cargo = $derived(sec('Что перевозим', 'list'));
-	const compare = $derived(sec('Не всякая техника считается негабаритом', 'compare'));
-	const steps = $derived(sec('Порядок работы', 'steps'));
-	const price = $derived(sec('Из чего складывается цена', 'list'));
-	const fields = $derived(sec('Для каких отраслей возим', 'list'));
-	const remote = $derived(sec('Месторождения, промышленные площадки, удалённые объекты', 'text'));
-	const multi = $derived(sec('Мультимодальная доставка', 'steps'));
-	const service = $derived(sec('Сервис', 'list'));
-	const space = $derived(sec('Личный кабинет Transoff Space', 'list'));
+	const intro = $derived(sec(0, 'text'));
+	const cargo = $derived(sec(1, 'list'));
+	const compare = $derived(sec(2, 'compare'));
+	const steps = $derived(sec(3, 'steps'));
+	const price = $derived(sec(4, 'list'));
+	const fields = $derived(sec(5, 'list'));
+	const remote = $derived(sec(6, 'text'));
+	const multi = $derived(sec(7, 'steps'));
+	const service = $derived(sec(8, 'list'));
+	const space = $derived(sec(9, 'list'));
 
 	/* ——— чертёжный лист: услуги со схемой и без ——— */
 	const drawn = $derived(services.filter((s) => s.vehicle && serviceCargo[s.path]));
@@ -83,7 +83,7 @@
 		{#if d.phone}
 			<a class="hero-phone nums" href={tel(d.phone)}>{d.phone}</a>
 		{/if}
-		{#each d.messengers ?? [] as m (m.href)}
+		{#each d.messengers ?? [] as m, ix (ix)}
 			<a class="hero-messenger" href={m.href} target="_blank" rel="noopener">{m.label}</a>
 		{/each}
 	</div>
@@ -164,7 +164,7 @@
 			{#if cargo.intro}<p>{nbsp(cargo.intro)}</p>{/if}
 		</header>
 		<ul class="grid3">
-			{#each cargo.items as it (it.text)}
+			{#each cargo.items as it, ix (ix)}
 				<li>
 					{#if it.title}<h3>{it.title}</h3>{/if}
 					<p>{nbsp(it.text)}</p>
@@ -177,7 +177,7 @@
 <!-- рамка габарита -->
 {#snippet gaugeLimits()}
 	<dl class="limits nums">
-		{#each limits as l (l.label)}
+		{#each limits as l, ix (ix)}
 			<div>
 				<dt>{l.label} в габарите</dt>
 				<dd class="display"><small>до</small>{l.value}<span>{l.unit}</span></dd>
@@ -200,13 +200,13 @@
 			<div class="side ok">
 				<h3>{compare.left.title}</h3>
 				<ul>
-					{#each compare.left.items as t (t)}<li>{nbsp(t)}</li>{/each}
+					{#each compare.left.items as t, ix (ix)}<li>{nbsp(t)}</li>{/each}
 				</ul>
 			</div>
 			<div class="side over">
 				<h3>{compare.right.title}</h3>
 				<ul>
-					{#each compare.right.items as t (t)}<li>{nbsp(t)}</li>{/each}
+					{#each compare.right.items as t, ix (ix)}<li>{nbsp(t)}</li>{/each}
 				</ul>
 			</div>
 		</div>
@@ -223,7 +223,7 @@
 			<h2 class="display h-section" id="steps-title">{steps.title}</h2>
 		</header>
 		<ol class="seq">
-			{#each steps.items as s, i (s.title)}
+			{#each steps.items as s, i (i)}
 				<li>
 					<!-- вместо номера огни на дороге: у шага N горят первые N, текущий крупнее -->
 					<span class="lights" aria-hidden="true">
@@ -250,7 +250,7 @@
 			{#if fact}<p class="fine">{nbsp(fact)}</p>{/if}
 		</div>
 		<ul class="factors">
-			{#each price.items as it (it.text)}
+			{#each price.items as it, ix (ix)}
 				<li>
 					{#if it.title}<h3>{it.title}</h3>{/if}
 					<p>{nbsp(it.text)}</p>
@@ -268,7 +268,7 @@
 			{#if fields.intro}<p>{nbsp(fields.intro)}</p>{/if}
 		</header>
 		<ul class="grid4">
-			{#each fields.items as it (it.text)}
+			{#each fields.items as it, ix (ix)}
 				<li>
 					{#if it.title}<h3>{it.title}</h3>{/if}
 					<p>{nbsp(it.text)}</p>
@@ -285,7 +285,7 @@
 				<h2 class="display h-block">{multi.title}</h2>
 				{#if multi.intro}<p class="chain-intro">{nbsp(multi.intro)}</p>{/if}
 				<ol class="chain">
-					{#each multi.items as s, i (s.title)}
+					{#each multi.items as s, i (i)}
 						<li class:last={i === multi.items.length - 1}>
 							<span class="node" aria-hidden="true"></span>
 							<span class="chain-title">{s.title}</span>
@@ -304,7 +304,7 @@
 		<div>
 			<h2 class="display h-section" id="care-title">{service.title}</h2>
 			<ul class="care-list">
-				{#each service.items as it (it.text)}
+				{#each service.items as it, ix (ix)}
 					<li>
 						{#if it.title}<h3>{it.title}</h3>{/if}
 						<p>{nbsp(it.text)}</p>
@@ -316,7 +316,7 @@
 			<h2 class="display h-block" id="space-title">{space.title}</h2>
 			{#if space.intro}<p>{nbsp(space.intro)}</p>{/if}
 			<ul>
-				{#each space.items as it (it.text)}<li>{nbsp(it.text.replace(/\.$/, ''))}</li>{/each}
+				{#each space.items as it, ix (ix)}<li>{nbsp(it.text.replace(/\.$/, ''))}</li>{/each}
 			</ul>
 		</aside>
 	</div>

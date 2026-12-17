@@ -37,8 +37,11 @@ export type Company = {
 };
 
 /**
- * Контакты (phone, email, address, metro, socials) и vacancies на сервере берутся из админки Strapi,
- * здесь их запасная копия и данные для демо. Править их в админке, не здесь.
+ * На сервере из админки Strapi берутся контакты (phone, email, address, metro, socials), vacancies,
+ * stats и advantages (раздел «Главная»), тексты about и reviews (раздел «О компании»).
+ * Здесь их запасная копия и данные для демо: править в админке, не здесь.
+ * Только в коде: фото и подписи к ним для незрячих (about.ceo.photoAlt, about.culture.items[].photo/focus/alt),
+ * закреплённые статьи about.articles.pinned, реквизиты и generalFaq.
  */
 export const company: Company = {
 	name: 'Трансофф',

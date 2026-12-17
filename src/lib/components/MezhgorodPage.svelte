@@ -21,19 +21,19 @@
 	let { d, services }: { d: Division; services: Service[] } = $props();
 
 	type Of<T extends Section['type']> = Extract<Section, { type: T }>;
-	/** Раздел по заголовку. Если текст переименуют, страница упадёт при сборке, а не покажет пустой блок. */
-	function sec<T extends Section['type']>(title: string, type: T): Of<T> {
-		const s = d.sections.find((x) => x.title === title && x.type === type);
-		if (!s) throw new Error(`Межгород: нет раздела «${title}»`);
+	/** Раздел по номеру блока (division-blocks.ts): заголовки меняют в админке, номера и типы задаёт вёрстка. */
+	function sec<T extends Section['type']>(i: number, type: T): Of<T> {
+		const s = d.sections[i];
+		if (s?.type !== type) throw new Error(`Межгород: раздел ${i} не ${type}`);
 		return s as Of<T>;
 	}
 
-	const choose = $derived(sec('Как выбрать перевозку', 'list'));
-	const steps = $derived(sec('Как начинаем работу', 'steps'));
-	const perks = $derived(sec('Что вы получаете', 'list'));
-	const cost = $derived(sec('Из чего складывается стоимость', 'list'));
-	const terms = $derived(sec('Условия работы', 'list'));
-	const geo = $derived(sec('География', 'text'));
+	const choose = $derived(sec(0, 'list'));
+	const steps = $derived(sec(1, 'steps'));
+	const perks = $derived(sec(2, 'list'));
+	const cost = $derived(sec(3, 'list'));
+	const terms = $derived(sec(4, 'list'));
+	const geo = $derived(sec(5, 'text'));
 
 	/* ——— расстояния от Москвы, по автодорогам, округлены ——— */
 	const ROUTES = [
@@ -117,7 +117,7 @@
 		{#if d.phone}
 			<a class="hero-phone nums" href={tel(d.phone)}>{d.phone}</a>
 		{/if}
-		{#each d.messengers ?? [] as m (m.href)}
+		{#each d.messengers ?? [] as m, ix (ix)}
 			<a class="hero-messenger" href={m.href} target="_blank" rel="noopener">{m.label}</a>
 		{/each}
 	</div>
@@ -178,7 +178,7 @@
 						</div>
 						{#if f.facts.length || f.price}
 						<dl class="facts nums">
-							{#each f.facts as s (s.label)}
+							{#each f.facts as s, ix (ix)}
 								<div><dt>{s.label}</dt><dd class="display">{s.value}</dd></div>
 							{/each}
 							{#if f.price}
@@ -207,7 +207,7 @@
 		</header>
 
 		<ol class="formula">
-			{#each terms4 as t, i (t.head)}
+			{#each terms4 as t, i (i)}
 				<li>
 					{#if i > 0}<span class="op" aria-hidden="true">+</span>{/if}
 					<span class="term display">{t.head}</span>
@@ -223,7 +223,7 @@
 		<div class="cost-foot">
 			{#if prices.length}
 				<dl class="prices nums">
-					{#each prices as p (p.title)}
+					{#each prices as p, ix (ix)}
 						<div><dt>{p.title}</dt><dd>{p.price}</dd></div>
 					{/each}
 				</dl>
@@ -241,7 +241,7 @@
 			{#if steps.intro}<p>{nbsp(steps.intro)}</p>{/if}
 		</header>
 		<ol class="route">
-			{#each steps.items as s, i (s.title)}
+			{#each steps.items as s, i (i)}
 				<li class:start={i === 0} class:end={i === steps.items.length - 1} style:--i={i}>
 					<span class="mark" aria-hidden="true">
 						{#if i === steps.items.length - 1}
@@ -257,7 +257,7 @@
 		<div class="perks">
 			<h2 class="display h-block">{perks.title}</h2>
 			<ul>
-				{#each perks.items as p (p.text)}
+				{#each perks.items as p, ix (ix)}
 					<li>
 						{#if p.title}<h3>{p.title}</h3>{/if}
 						<p>{nbsp(p.text)}</p>
@@ -279,7 +279,7 @@
 			{/if}
 		</div>
 		<ul class="terms-list">
-			{#each restTerms as t (t.text)}
+			{#each restTerms as t, ix (ix)}
 				<li>
 					{#if t.title}<h3>{t.title}</h3>{/if}
 					<p>{nbsp(t.text)}</p>

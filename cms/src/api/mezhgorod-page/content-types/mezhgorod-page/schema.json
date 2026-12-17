@@ -1,0 +1,80 @@
+{
+  "kind": "singleType",
+  "collectionName": "mezhgorod_pages",
+  "info": {
+    "singularName": "mezhgorod-page",
+    "pluralName": "mezhgorod-pages",
+    "displayName": "Направление: Межгород",
+    "description": "Страница transoff.ru/mezhgorod"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true,
+      "maxLength": 120
+    },
+    "lead": {
+      "type": "text",
+      "required": true,
+      "maxLength": 600
+    },
+    "metaTitle": {
+      "type": "string",
+      "required": true,
+      "maxLength": 80
+    },
+    "metaDescription": {
+      "type": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    "points": {
+      "type": "text",
+      "required": true
+    },
+    "choose": {
+      "type": "component",
+      "repeatable": false,
+      "component": "sections.list",
+      "required": true
+    },
+    "start": {
+      "type": "component",
+      "repeatable": false,
+      "component": "sections.steps",
+      "required": true
+    },
+    "perks": {
+      "type": "component",
+      "repeatable": false,
+      "component": "sections.list",
+      "required": true
+    },
+    "cost": {
+      "type": "component",
+      "repeatable": false,
+      "component": "sections.list",
+      "required": true
+    },
+    "terms": {
+      "type": "component",
+      "repeatable": false,
+      "component": "sections.list",
+      "required": true
+    },
+    "geo": {
+      "type": "component",
+      "repeatable": false,
+      "component": "sections.text",
+      "required": true
+    },
+    "faq": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.faq"
+    }
+  }
+}

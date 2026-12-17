@@ -16,7 +16,7 @@ const VEHICLE_IDS: Record<string, VehicleId> = {
 };
 
 type CmsItem = { title?: string | null; text: string };
-type CmsSection =
+export type CmsSection =
 	| { __component: 'sections.text'; title: string; paragraphs: string }
 	| { __component: 'sections.list' | 'sections.steps'; title: string; intro?: string | null; items?: CmsItem[] }
 	| { __component: 'sections.table'; title: string; intro?: string | null; head: string; rows?: { cells: string }[]; note?: string | null }
@@ -96,9 +96,9 @@ function toService(c: CmsService): Service | undefined {
 }
 
 /** Строки текстового поля: по пункту на строку, пустые строки пропускаются. */
-const lines = (v: string | null | undefined) => (v ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+export const lines = (v: string | null | undefined) => (v ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
 /** Абзацы: разделены пустой строкой, переносы внутри абзаца становятся пробелами. */
-const paragraphs = (v: string | null | undefined) =>
+export const paragraphs = (v: string | null | undefined) =>
 	(v ?? '').split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
 const opt = <K extends string>(key: K, v: string | null | undefined) => (v ? { [key]: v } : {}) as { [P in K]?: string };
 
