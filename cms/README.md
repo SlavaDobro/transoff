@@ -60,4 +60,4 @@ docker compose exec -T cms node scripts/import-content.js   # остальные
 
 ## Разработка
 
-`npm install` в OneDrive не работает: синхронизация блокирует файлы в `node_modules`. Ставь пакеты в папке вне OneDrive. Новая версия npm спрашивает разрешение на установочные скрипты: разрешены только `esbuild` и `@swc/core` (поле `allowScripts` в `package.json`).
+Пакеты ставятся на месте: `npm ci` в папке `cms/`. Проект не должен лежать в OneDrive: синхронизация блокирует файлы в `node_modules`, и установка падает. Новая версия npm спрашивает разрешение на установочные скрипты: разрешены только `esbuild` и `@swc/core` (поле `allowScripts` в `package.json`).
