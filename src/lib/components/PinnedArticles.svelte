@@ -2,12 +2,14 @@
 	/*
 	  Закреплённые статьи под «Корпоративной культурой»: карусель, где одна статья открыта целиком,
 	  а следующая выглядывает сбоку. Листается стрелками, мышью (зажать и потянуть) и пальцем, сама не едет.
-	  Что закреплено, задаёт about.articles.pinned в company.ts. Обложки лежат в static/articles:
+	  На сервере закреплённые статьи и обложки (a.image) задаёт админка: «О компании» → «Закреплённые статьи»,
+	  обложка в самой статье. Пока там пусто и в демо: about.articles.pinned в company.ts, обложки в static/articles:
 	  {photo}-800.webp и {photo}-1600.webp, пропорция 3:2.
 	*/
 	import { url } from '#lib/url.ts';
 	import { nbsp } from '#lib/format.ts';
 	import { dragScroll } from '#lib/drag-scroll.ts';
+	import { pictureSrc, pictureSrcset, type Picture } from '#lib/picture.ts';
 
 	type Pinned = {
 		slug: string;
@@ -16,10 +18,13 @@
 		lead: string;
 		date: string;
 		dateLabel: string;
-		photo: string;
+		photo?: string;
+		image?: Picture;
 		alt: string;
 		focus?: string;
 	};
+
+	const cover = (a: Pinned, w: number) => url(`/articles/${a.photo}-${w}.webp`);
 
 	let { title, articles }: { title: string; articles: Pinned[] } = $props();
 
@@ -96,15 +101,15 @@
 		onpointerdown={() => (from = active)}
 		{@attach dragScroll(release)}
 	>
-		{#each articles as a, i (a.slug)}
+		{#each articles as a, i (i)}
 			<li class="card" class:open={active === i} onfocusin={(e) => focused(e, i)}>
 				<div class="photo">
 					<img
-						src={url(`/articles/${a.photo}-1600.webp`)}
-						srcset="{url(`/articles/${a.photo}-800.webp`)} 800w, {url(`/articles/${a.photo}-1600.webp`)} 1600w"
+						src={a.image ? pictureSrc(a.image, 1600) : cover(a, 1600)}
+						srcset={a.image ? pictureSrcset(a.image) : `${cover(a, 800)} 800w, ${cover(a, 1600)} 1600w`}
 						sizes="(min-width: 64rem) 75vw, 85vw"
-						width="1600"
-						height="1067"
+						width={a.image?.w ?? 1600}
+						height={a.image?.h ?? 1067}
 						style:--focus={a.focus}
 						alt={a.alt}
 						draggable="false"

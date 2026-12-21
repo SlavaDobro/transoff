@@ -96,7 +96,7 @@
 
 	<!-- стоянка: настоящие машины автопарка в один ряд, кадры целиком -->
 	<div class="lot-gap">
-		<FleetStrip shots={aboutShots} label="Фото машин автопарка Трансофф" />
+		<FleetStrip shots={about.fleet.shots ?? aboutShots} label="Фото машин автопарка Трансофф" />
 	</div>
 
 	<div class="wrap">

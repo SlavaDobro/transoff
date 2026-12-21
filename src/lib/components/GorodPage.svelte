@@ -10,7 +10,7 @@
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Vehicle from '#lib/components/Vehicle.svelte';
 	import FleetStrip from '#lib/components/FleetStrip.svelte';
-	import { gorodShots } from '#lib/content/fleet.ts';
+	import { gorodShots, type FleetShot } from '#lib/content/fleet.ts';
 	import CityAccess from '#lib/components/CityAccess.svelte';
 	import LogistNote from '#lib/components/LogistNote.svelte';
 	import Faq from '#lib/components/Faq.svelte';
@@ -18,7 +18,7 @@
 	import { vehicles, ru } from '#lib/vehicles.ts';
 	import type { Division, Section } from '#lib/content/types.ts';
 
-	let { d }: { d: Division } = $props();
+	let { d, fleetShots }: { d: Division; fleetShots?: FleetShot[] } = $props();
 
 	type Of<T extends Section['type']> = Extract<Section, { type: T }>;
 	/** Раздел по номеру блока (division-blocks.ts): заголовки меняют в админке, номера и типы задаёт вёрстка. */
@@ -117,7 +117,7 @@
 
 <!-- стоянка: настоящие машины автопарка в один ряд -->
 <section class="lot-section">
-	<FleetStrip shots={gorodShots} title="Наши машины для города" label="Фото городских машин Трансофф" />
+	<FleetStrip shots={fleetShots ?? gorodShots} title="Наши машины для города" label="Фото городских машин Трансофф" />
 </section>
 
 <!-- ночная полоса: сутки доставки и въезд в Москву -->

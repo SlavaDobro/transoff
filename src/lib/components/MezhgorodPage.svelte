@@ -12,13 +12,13 @@
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Vehicle from '#lib/components/Vehicle.svelte';
 	import FleetStrip from '#lib/components/FleetStrip.svelte';
-	import { mezhgorodShots } from '#lib/content/fleet.ts';
+	import { mezhgorodShots, type FleetShot } from '#lib/content/fleet.ts';
 	import { nbsp, tel } from '#lib/format.ts';
 	import { vehicles, ru } from '#lib/vehicles.ts';
 	import type { Division, Section, Spec, VehicleId } from '#lib/content/types.ts';
 
 	type Service = { path: string; title: string; note: string; vehicle?: VehicleId; specs: Spec[] };
-	let { d, services }: { d: Division; services: Service[] } = $props();
+	let { d, services, fleetShots }: { d: Division; services: Service[]; fleetShots?: FleetShot[] } = $props();
 
 	type Of<T extends Section['type']> = Extract<Section, { type: T }>;
 	/** Раздел по номеру блока (division-blocks.ts): заголовки меняют в админке, номера и типы задаёт вёрстка. */
@@ -195,7 +195,7 @@
 
 <!-- стоянка: настоящие машины автопарка в один ряд -->
 <section class="lot-section">
-	<FleetStrip shots={mezhgorodShots} title="Наши еврофуры" label="Фото еврофур Трансофф" />
+	<FleetStrip shots={fleetShots ?? mezhgorodShots} title="Наши еврофуры" label="Фото еврофур Трансофф" />
 </section>
 
 <!-- стоимость формулой -->

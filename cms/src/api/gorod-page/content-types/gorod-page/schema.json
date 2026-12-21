@@ -35,6 +35,11 @@
       "type": "text",
       "required": true
     },
+    "fleetPhotos": {
+      "type": "media",
+      "multiple": true,
+      "allowedTypes": ["images"]
+    },
     "geo": {
       "type": "component",
       "repeatable": false,

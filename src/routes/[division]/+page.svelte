@@ -13,9 +13,9 @@
 <Seo title={d.metaTitle} description={d.metaDescription} />
 
 {#if d.id === 'mezhgorod'}
-	<MezhgorodPage {d} services={data.services} />
+	<MezhgorodPage {d} services={data.services} fleetShots={data.fleetShots} />
 {:else if d.id === 'negabarit'}
 	<NegabaritPage {d} services={data.services} />
 {:else}
-	<GorodPage {d} />
+	<GorodPage {d} fleetShots={data.fleetShots} />
 {/if}

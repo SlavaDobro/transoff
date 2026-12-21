@@ -4,8 +4,10 @@
 	  Ряд листается сам по себе, страница его не двигает: на компьютере зажать мышью и потянуть,
 	  на телефоне провести пальцем, с клавиатуры стрелками. После отпускания ряд встаёт по кадру.
 	  Файлы лежат в static/fleet: {name}-420.webp и {name}-840.webp, по высоте.
+	  У кадра из медиатеки админки (s.image) размеры свои, их нарезает Strapi.
 	*/
 	import { url } from '#lib/url.ts';
+	import { pictureSrc, pictureSrcset } from '#lib/picture.ts';
 	import { dragScroll } from '#lib/drag-scroll.ts';
 	import type { FleetShot } from '#lib/content/fleet.ts';
 
@@ -14,6 +16,11 @@
 	// ширина кадра на экране: высота ленты (до 24rem = 384px) × пропорция; для телефона 15rem = 240px
 	const sizes = (s: FleetShot) =>
 		`(min-width: 64rem) ${Math.round((384 * s.w) / s.h)}px, ${Math.round((240 * s.w) / s.h)}px`;
+
+	const srcset = (s: FleetShot) =>
+		s.image
+			? pictureSrcset(s.image)
+			: `${url(`/fleet/${s.name}-420.webp`)} ${Math.round((420 * s.w) / s.h)}w, ${url(`/fleet/${s.name}-840.webp`)} ${s.w}w`;
 </script>
 
 <div class="lot">
@@ -30,14 +37,12 @@
 		{@attach dragScroll()}
 	>
 		<ul class="track">
-			{#each shots as s (s.name)}
+			{#each shots as s, i (i)}
 				<li style:--ar="{s.w} / {s.h}">
 					<figure>
 						<img
-							src={url(`/fleet/${s.name}-840.webp`)}
-							srcset="{url(`/fleet/${s.name}-420.webp`)} {Math.round((420 * s.w) / s.h)}w, {url(
-								`/fleet/${s.name}-840.webp`
-							)} {s.w}w"
+							src={s.image ? pictureSrc(s.image, 800) : url(`/fleet/${s.name}-840.webp`)}
+							srcset={srcset(s)}
 							sizes={sizes(s)}
 							width={s.w}
 							height={s.h}
@@ -126,6 +131,11 @@
 		aspect-ratio: var(--ar);
 		border-radius: 0.75rem;
 		background: var(--color-line);
+	}
+
+	/* у фото из админки подписи может не быть: тогда строки с огоньком нет */
+	figcaption:empty {
+		display: none;
 	}
 
 	figcaption {

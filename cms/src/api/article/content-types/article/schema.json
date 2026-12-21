@@ -35,6 +35,11 @@
       "required": true,
       "maxLength": 600
     },
+    "cover": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": ["images"]
+    },
     "description": {
       "type": "string",
       "required": true,

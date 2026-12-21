@@ -1,7 +1,11 @@
+import type { Picture } from '#lib/picture.ts';
+
 /*
   Настоящие фото автопарка Трансофф для ленты «Стоянка» (FleetStrip.svelte).
   Исходники от заказчика: папка «transoff assets» рядом с проектом. Здесь сжатые копии в static/fleet.
   w и h: размеры файла высотой 840 px.
+  На сервере ленты можно собрать в админке из медиатеки (src/lib/server/media.ts): у таких кадров есть image,
+  а эти остаются запасными и для демо.
 */
 export type FleetShot = {
 	name: string;
@@ -9,6 +13,8 @@ export type FleetShot = {
 	h: number;
 	caption: string;
 	alt: string;
+	/** Кадр из медиатеки админки. Без него файлы static/fleet/{name}-420.webp и -840.webp. */
+	image?: Picture;
 };
 
 const shot = {

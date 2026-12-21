@@ -4,13 +4,14 @@
 	  Выбираешь принцип (или само фото), и его кадр в мозаике вырастает, остальные уступают место.
 	  Высота мозаики постоянная, поэтому страница при этом не сдвигается.
 	  Ниже слово директора с небольшим круглым фото.
-	  Фото лежат в static/culture: {photo}-{ширина}.webp, ширины в WIDTHS. Чтобы заменить кадр,
-	  положи новые файлы под теми же именами и поправь alt в company.ts.
+	  На сервере фото берутся из медиатеки админки (item.image, ceo.photo). Пока их там нет и в демо,
+	  из static/culture: {photo}-{ширина}.webp, ширины в WIDTHS, alt в company.ts.
 	  Ширин много намеренно: если файл вдвое крупнее места на экране, браузер ужимает его на лету
 	  и мелкие детали (лица, кирпичи, надписи) рябят.
 	*/
 	import { url } from '#lib/url.ts';
 	import { nbsp } from '#lib/format.ts';
+	import { pictureSrc, pictureSrcset } from '#lib/picture.ts';
 	import type { Company } from '#lib/content/company.ts';
 
 	let { culture, ceo }: { culture: Company['about']['culture']; ceo: Company['about']['ceo'] } = $props();
@@ -36,17 +37,17 @@
 			<div class="mosaic">
 				{#each rows as row, r (r)}
 					<div class="line" class:grown={Math.floor(active / 2) === r}>
-						{#each row as item, c (item.photo)}
+						{#each row as item, c (c)}
 							{@const i = r * 2 + c}
 							<!-- нажатие на фото дублирует кнопку принципа в списке, с клавиатуры работает она -->
 							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 							<figure class="shot" class:grown={active === i} onclick={() => (active = i)}>
 								<img
-									src={url(`/culture/${item.photo}-800.webp`)}
-									srcset={srcset(item.photo)}
+									src={item.image ? pictureSrc(item.image, 800) : url(`/culture/${item.photo}-800.webp`)}
+									srcset={item.image ? pictureSrcset(item.image) : srcset(item.photo)}
 									sizes="(min-width: 40rem) 600px, 95vw"
-									width="1200"
-									height="800"
+									width={item.image?.w ?? 1200}
+									height={item.image?.h ?? 800}
 									style:--focus={item.focus}
 									style:--focus-phone={item.focusPhone}
 									alt={item.alt}
@@ -75,8 +76,8 @@
 			<figcaption class="person">
 				<img
 					class="face"
-					src={face(240)}
-					srcset="{face(160)} 160w, {face(240)} 240w, {face(400)} 400w"
+					src={ceo.photo ? pictureSrc(ceo.photo, 240) : face(240)}
+					srcset={ceo.photo ? pictureSrcset(ceo.photo) : `${face(160)} 160w, ${face(240)} 240w, ${face(400)} 400w`}
 					sizes="(min-width: 48rem) 120px, 96px"
 					width="240"
 					height="240"
@@ -302,6 +303,8 @@
 		width: 6rem;
 		height: 6rem;
 		border-radius: 50%;
+		/* фото из админки может быть не квадратным: в круг идёт середина кадра, без сплющивания */
+		object-fit: cover;
 		background: radial-gradient(90% 90% at 70% 15%, rgb(47 92 220 / 0.9), transparent 75%) var(--color-night);
 	}
 

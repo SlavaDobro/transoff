@@ -3,11 +3,14 @@ import { divisionById } from '#lib/content/site.ts';
 import { DIVISION_BLOCKS } from '#lib/content/division-blocks.ts';
 import type { Division, DivisionId, Faq } from '#lib/content/types.ts';
 import { cached, cmsGet } from './cms.ts';
+import { focusOf, toPicture, toShots, type CmsFile } from './media.ts';
 import { lines, paragraphs, toSection, type CmsSection } from './services.ts';
 
 /**
  * Главная, «О компании» и страницы направлений: на сервере из админки, без CMS_URL из company.ts и divisions.ts.
- * Фото (культура, директор, автопарк, обложки статей) и их подписи для незрячих остаются в коде.
+ * Фото (директор, культура, автопарк, обложки закреплённых статей) тоже из админки, из её медиатеки (media.ts).
+ * Пока фото в админке нет, на его месте фото из кода (static/), поэтому сайт не пустеет ни до переноса фото,
+ * ни когда сотрудник убрал кадр.
  */
 
 type Point = { title: string; text: string };
@@ -47,12 +50,16 @@ type CmsAbout = {
 	ceoTelegramHref: string;
 	cultureTitle: string;
 	cultureText: string;
+	ceoPhoto?: CmsFile | null;
 	cultureItems?: Point[];
+	culturePhotos?: CmsFile[] | null;
 	articlesTitle: string;
+	pinnedArticles?: { slug: string; cover?: CmsFile | null }[] | null;
 	monthTitle: string;
 	monthText: string;
 	monthFacts: string;
 	fleetTitle: string;
+	fleetPhotos?: CmsFile[] | null;
 	values?: Point[];
 	reviews?: { name: string; text: string }[];
 };
@@ -62,9 +69,16 @@ export function getAbout(): Promise<About> {
 }
 
 async function loadAbout(base: string): Promise<About> {
-	const query = ['cultureItems', 'values', 'reviews'].map((f) => `populate[${f}]=true`).join('&');
+	const query = [
+		...['cultureItems', 'values', 'reviews', 'ceoPhoto', 'culturePhotos', 'fleetPhotos'].map((f) => `populate[${f}]=true`),
+		'populate[pinnedArticles][fields][0]=slug',
+		'populate[pinnedArticles][populate][cover]=true'
+	].join('&');
 	const { data: c } = await cmsGet<{ data: CmsAbout }>(base, `/api/about-page?${query}`);
 	const b = company.about;
+	const ceoPhoto = toPicture(c.ceoPhoto);
+	const pinned = pinnedFrom(c.pinnedArticles);
+	const shots = toShots(c.fleetPhotos);
 	return {
 		about: {
 			title: c.title,
@@ -74,25 +88,60 @@ async function loadAbout(base: string): Promise<About> {
 				role: c.ceoRole,
 				name: c.ceoName,
 				quote: c.ceoQuote,
-				photoAlt: b.ceo.photoAlt,
+				// у фото из админки своя подпись для незрячих; не заполнили: имя директора, оно точно про того, кто на фото
+				photoAlt: ceoPhoto ? c.ceoPhoto!.alternativeText || c.ceoName : b.ceo.photoAlt,
+				...(ceoPhoto ? { photo: ceoPhoto } : {}),
 				telegram: { label: c.ceoTelegramLabel, href: c.ceoTelegramHref }
 			},
 			culture: {
 				title: c.cultureTitle,
 				text: c.cultureText,
-				// фото четыре и вёрстка под четыре: подписи из админки по порядку, недостающие прежние
+				// фото четыре и вёрстка под четыре: подписи и кадры из админки по порядку, недостающие прежние
 				items: b.culture.items.map((item, i) => {
 					const t = c.cultureItems?.[i];
-					return t ? { ...item, title: t.title, text: t.text } : item;
+					const texts = t ? { ...item, title: t.title, text: t.text } : item;
+					return withPhoto(texts, c.culturePhotos?.[i]);
 				})
 			},
-			articles: { title: c.articlesTitle, pinned: b.articles.pinned },
+			articles: { title: c.articlesTitle, pinned: pinned.length ? pinned : b.articles.pinned },
 			month: { title: c.monthTitle, text: c.monthText, facts: lines(c.monthFacts) },
-			fleet: { title: c.fleetTitle },
+			fleet: { title: c.fleetTitle, ...(shots.length ? { shots } : {}) },
 			values: points(c.values)
 		},
 		reviews: (c.reviews ?? []).map(({ name, text }) => ({ name, text }))
 	};
+}
+
+type CultureItem = Company['about']['culture']['items'][number];
+
+/** Кадр культуры из медиатеки на месте кадра из кода. Описание и точка фокуса теперь из свойств файла. */
+function withPhoto(item: CultureItem, file: CmsFile | null | undefined): CultureItem {
+	const image = toPicture(file);
+	if (!file || !image) return item;
+	const focus = focusOf(file);
+	// у исходного кадра для телефона своя точка фокуса; новый файл обрезается на телефоне по общей
+	const seeded = file.name.startsWith(`${item.photo}-`);
+	return {
+		title: item.title,
+		text: item.text,
+		photo: item.photo,
+		image,
+		alt: file.alternativeText ?? '',
+		...(focus ? { focus } : {}),
+		...(seeded && item.focusPhone ? { focusPhone: item.focusPhone } : {})
+	};
+}
+
+/** Закреплённые статьи из админки в её порядке. Статья без обложки или дубль в карусель не идёт. */
+function pinnedFrom(list: CmsAbout['pinnedArticles']): Company['about']['articles']['pinned'] {
+	const seen = new Set<string>();
+	return (list ?? []).flatMap(({ slug, cover }) => {
+		const image = toPicture(cover);
+		if (!image || !cover || seen.has(slug)) return [];
+		seen.add(slug);
+		const focus = focusOf(cover);
+		return [{ slug, image, alt: cover.alternativeText ?? '', ...(focus ? { focus } : {}) }];
+	});
 }
 
 /* ——— направления ——— */

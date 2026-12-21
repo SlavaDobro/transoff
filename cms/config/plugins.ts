@@ -34,6 +34,9 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin =>
   },
   upload: {
     config: {
+      // Размеры, в которые Strapi режет каждое загруженное фото (по большей стороне). Сайт собирает из них srcset:
+      // браузеру нужен файл не больше чем вдвое крупнее места на экране, иначе мелкие детали рябят.
+      breakpoints: { s1600: 1600, s1200: 1200, s960: 960, s800: 800, s640: 640, s480: 480, s240: 240, s160: 160 },
       security: {
         allowedTypes: allowedMediaTypes,
         deniedTypes,

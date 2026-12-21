@@ -1,6 +1,7 @@
 /**
  * Выгружает тексты сайта из src/lib/content в cms/seed/content.json, из которого
- * cms/scripts/import-content.js заполняет пустые разделы админки.
+ * cms/scripts/import-content.js заполняет пустые разделы админки. В ключе media список фото сайта
+ * (пути в static/, подписи, точки фокуса): тот же скрипт кладёт их в медиатеку.
  * Запуск из корня репозитория:
  *   npx esbuild scripts/cms-seed.ts --bundle --platform=node --format=esm --log-level=error | node --input-type=module > cms/seed/content.json
  */
@@ -8,6 +9,7 @@ import { company } from '#lib/content/company.ts';
 import { divisions } from '#lib/content/divisions.ts';
 import { services } from '#lib/content/services.ts';
 import { DIVISION_BLOCKS } from '#lib/content/division-blocks.ts';
+import { aboutShots, gorodShots, mezhgorodShots, type FleetShot } from '#lib/content/fleet.ts';
 import type { DivisionId, Section, VehicleId } from '#lib/content/types.ts';
 
 const DIVISIONS: Record<DivisionId, string> = { mezhgorod: 'Межгород', negabarit: 'Негабарит', gorod: 'Город' };
@@ -80,6 +82,16 @@ function divisionPage(id: DivisionId) {
 
 const about = company.about;
 
+/** «65% 30%» из кода в точку фокуса медиатеки. */
+function focalPoint(focus: string | undefined) {
+	if (!focus) return null;
+	const [x, y] = focus.split(' ').map(parseFloat);
+	return { x, y };
+}
+
+/** Кадры ленты автопарка: самый крупный файл из static/fleet и подписи. */
+const fleetPhotos = (shots: FleetShot[]) => shots.map((s) => ({ file: `/fleet/${s.name}-840.webp`, caption: s.caption, alt: s.alt }));
+
 const seed = {
 	contact: {
 		phone: company.phone,
@@ -140,6 +152,24 @@ const seed = {
 		specs: (s.specs ?? []).map(({ label, value }) => ({ label, value })),
 		sections: s.sections.map(section),
 		faq: (s.faq ?? []).map(({ q, a }) => ({ question: q, answer: a }))
-	}))
+	})),
+	// фото: file это путь на сайте (папка static/), берётся самый крупный размер, остальные нарежет Strapi
+	media: {
+		about: {
+			ceoPhoto: { file: '/team/anton-shaulov-krug-400.webp', alt: about.ceo.photoAlt },
+			culturePhotos: about.culture.items.map(({ photo, alt, focus }) => ({
+				file: `/culture/${photo}-1200.webp`,
+				alt,
+				focalPoint: focalPoint(focus)
+			})),
+			pinnedArticles: about.articles.pinned.map(({ slug, photo, alt, focus }) => ({
+				slug,
+				cover: { file: `/articles/${photo}-1600.webp`, alt, focalPoint: focalPoint(focus) }
+			})),
+			fleetPhotos: fleetPhotos(aboutShots)
+		},
+		mezhgorod: { fleetPhotos: fleetPhotos(mezhgorodShots) },
+		gorod: { fleetPhotos: fleetPhotos(gorodShots) }
+	}
 };
 console.log(JSON.stringify(seed, null, 2));

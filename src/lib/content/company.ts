@@ -1,3 +1,6 @@
+import type { Picture } from '#lib/picture.ts';
+import type { FleetShot } from './fleet.ts';
+
 export type Company = {
 	name: string;
 	phone: string;
@@ -15,14 +18,19 @@ export type Company = {
 		/** Кто мы: первые абзацы страницы. */
 		intro: string[];
 		/** Слово директора. Цитата переписана со старой страницы «О компании», смысл тот же. */
-		ceo: { role: string; name: string; quote: string; photoAlt: string; telegram: { label: string; href: string } };
-		/** Корпоративная культура: принцип и его фото (static/culture). focus: какую часть кадра беречь при обрезке. */
-		culture: { title: string; text: string; items: { title: string; text: string; photo: string; alt: string; focus?: string; focusPhone?: string }[] };
-		/** Карусель под «Корпоративной культурой». slug: адрес статьи (в админке или articles.json), photo: обложка из static/articles, focus: какую часть кадра беречь. */
-		articles: { title: string; pinned: { slug: string; photo: string; alt: string; focus?: string }[] };
+		ceo: { role: string; name: string; quote: string; photoAlt: string; photo?: Picture; telegram: { label: string; href: string } };
+		/** Корпоративная культура: принцип и его фото (static/culture). focus: какую часть кадра беречь при обрезке. image: кадр из медиатеки админки, он важнее photo. */
+		culture: {
+			title: string;
+			text: string;
+			items: { title: string; text: string; photo: string; image?: Picture; alt: string; focus?: string; focusPhone?: string }[];
+		};
+		/** Карусель под «Корпоративной культурой». slug: адрес статьи (в админке или articles.json), photo: обложка из static/articles, image: обложка из медиатеки админки, focus: какую часть кадра беречь. */
+		articles: { title: string; pinned: { slug: string; photo?: string; image?: Picture; alt: string; focus?: string }[] };
 		/** Поле из 1000 огоньков: заказы за месяц. */
 		month: { title: string; text: string; facts: string[] };
-		fleet: { title: string };
+		/** shots: лента фото из медиатеки админки; без них страница берёт aboutShots из fleet.ts. */
+		fleet: { title: string; shots?: FleetShot[] };
 		values: { title: string; text: string }[];
 	};
 	reviews: { name: string; text: string }[];
@@ -40,8 +48,9 @@ export type Company = {
  * На сервере из админки Strapi берутся контакты (phone, email, address, metro, socials), vacancies,
  * stats и advantages (раздел «Главная»), тексты about и reviews (раздел «О компании»).
  * Здесь их запасная копия и данные для демо: править в админке, не здесь.
- * Только в коде: фото и подписи к ним для незрячих (about.ceo.photoAlt, about.culture.items[].photo/focus/alt),
- * закреплённые статьи about.articles.pinned, реквизиты и generalFaq.
+ * Фото (директор, культура, автопарк) и закреплённые статьи с обложками на сервере тоже из админки, из её медиатеки
+ * (src/lib/server/media.ts). Пока фото в админке нет, сайт показывает здешние: about.ceo.photoAlt,
+ * about.culture.items[].photo/focus/alt, about.articles.pinned. Только в коде: реквизиты и generalFaq.
  */
 export const company: Company = {
 	name: 'Трансофф',
