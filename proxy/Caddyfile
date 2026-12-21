@@ -1,0 +1,29 @@
+# Вход в админку из браузера по HTTPS: https://<ADMIN_DOMAIN>/admin.
+# Домен задаётся в .env в корне (ADMIN_DOMAIN), сервис включается профилем https.
+# Сертификат Let's Encrypt Caddy получает и продлевает сам, хранит в томе proxy-data.
+{
+	# порт 80 на сервере занят сайтом, перенаправлять с http на https здесь нечем
+	auto_https disable_redirects
+}
+
+{$ADMIN_DOMAIN} {
+	tls {
+		issuer acme {
+			# владение доменом подтверждается по порту 443 (TLS-ALPN): порт 80 отдан сайту
+			disable_http_challenge
+		}
+	}
+
+	encode zstd gzip
+
+	# заголовок Strict-Transport-Security ставит сама админка, когда видит HTTPS
+	header {
+		# админке нечего делать в поиске
+		X-Robots-Tag "noindex, nofollow"
+	}
+
+	# адрес без /admin ведёт сразу на вход
+	redir / /admin
+
+	reverse_proxy cms:1337
+}

@@ -15,7 +15,8 @@ services:
 
   # Админка Strapi (папка cms). Включается строкой COMPOSE_PROFILES=cms в .env.
   # Секреты в cms/.env и cms/db.env, их создаёт sh cms/init-env.sh.
-  # Порт открыт только на самом сервере: заходить через SSH-туннель на 1337.
+  # Порт открыт только на самом сервере: заходить через SSH-туннель на 1337
+  # или из браузера по HTTPS через сервис proxy ниже.
   cms:
     profiles: [cms]
     build: ./cms
@@ -42,7 +43,25 @@ services:
     volumes:
       - cms-db:/var/lib/postgresql/data
 
+  # Вход в админку из браузера по HTTPS: https://ADMIN_DOMAIN/admin (на сервере admin.transoff.ru).
+  # Включается вторым профилем в .env: COMPOSE_PROFILES=cms,https и ADMIN_DOMAIN=<домен>.
+  # Занимает только порт 443, порт 80 остаётся у сайта. Настройка в proxy/Caddyfile.
+  proxy:
+    profiles: [https]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:-admin.localhost}
+    ports:
+      - "443:443"
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - proxy-data:/data
+      - proxy-config:/config
+
 volumes:
   leads:
   cms-uploads:
   cms-db:
+  proxy-data:
+  proxy-config:
