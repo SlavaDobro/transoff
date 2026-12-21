@@ -1,13 +1,15 @@
 import { company, type Company } from '#lib/content/company.ts';
+import { policy, type Policy } from '#lib/content/policy.ts';
 import { divisionById } from '#lib/content/site.ts';
 import { DIVISION_BLOCKS } from '#lib/content/division-blocks.ts';
 import type { Division, DivisionId, Faq } from '#lib/content/types.ts';
-import { cached, cmsGet } from './cms.ts';
+import { cached, cmsGet, filled, textToHtml } from './cms.ts';
 import { focusOf, toPicture, toShots, type CmsFile } from './media.ts';
 import { lines, paragraphs, toSection, type CmsSection } from './services.ts';
 
 /**
- * Главная, «О компании» и страницы направлений: на сервере из админки, без CMS_URL из company.ts и divisions.ts.
+ * Главная, «О компании», страница списка статей, политика и страницы направлений: на сервере из админки,
+ * без CMS_URL из company.ts, policy.ts и divisions.ts. Поле, которое в админке пусто, берётся из тех же файлов.
  * Фото (директор, культура, автопарк, обложки закреплённых статей) тоже из админки, из её медиатеки (media.ts).
  * Пока фото в админке нет, на его месте фото из кода (static/), поэтому сайт не пустеет ни до переноса фото,
  * ни когда сотрудник убрал кадр.
@@ -18,20 +20,130 @@ const points = (list: Point[] | undefined) => (list ?? []).map(({ title, text })
 
 /* ——— главная ——— */
 
-export type Home = Pick<Company, 'stats' | 'advantages'>;
+export type Home = Pick<Company, 'stats' | 'advantages' | 'home' | 'clients'>;
 
 export function getHome(): Promise<Home> {
-	return cached('главная', loadHome, { stats: company.stats, advantages: company.advantages });
+	return cached('главная', loadHome, {
+		stats: company.stats,
+		advantages: company.advantages,
+		home: company.home,
+		clients: company.clients
+	});
 }
 
+type Stat = { value: string; label: string };
+const stats = (list: Stat[] | null | undefined) => (list ?? []).map(({ value, label }) => ({ value, label }));
+
+type CmsHome = {
+	stats?: Stat[];
+	advantages?: Point[];
+	metaTitle?: string | null;
+	metaDescription?: string | null;
+	heroTitle?: string | null;
+	heroSubtitle?: string | null;
+	heroMezhgorod?: string | null;
+	heroNegabarit?: string | null;
+	heroGorod?: string | null;
+	heroFacts?: Stat[] | null;
+	fitTitle?: string | null;
+	fitText?: string | null;
+	directionsTitle?: string | null;
+	directionMezhgorod?: string | null;
+	directionNegabarit?: string | null;
+	directionGorod?: string | null;
+	advantagesTitle?: string | null;
+	clientsTitle?: string | null;
+	clientLogos?: CmsFile[] | null;
+	processTitle?: string | null;
+	perksTitle?: string | null;
+	articlesTitle?: string | null;
+};
+
 async function loadHome(base: string): Promise<Home> {
-	const { data } = await cmsGet<{ data: { stats?: { value: string; label: string }[]; advantages?: Point[] } }>(
-		base,
-		'/api/home-page?populate[stats]=true&populate[advantages]=true'
-	);
+	const populate = ['stats', 'advantages', 'heroFacts', 'clientLogos'].map((f) => `populate[${f}]=true`).join('&');
+	const { data: c } = await cmsGet<{ data: CmsHome }>(base, `/api/home-page?${populate}`);
+	const b = company.home;
+	const title = lines(c.heroTitle);
+	const facts = stats(c.heroFacts);
+	const logos = logosFrom(c.clientLogos);
 	return {
-		stats: (data.stats ?? []).map(({ value, label }) => ({ value, label })),
-		advantages: points(data.advantages)
+		stats: stats(c.stats),
+		advantages: points(c.advantages),
+		home: {
+			metaTitle: filled(c.metaTitle, b.metaTitle),
+			metaDescription: filled(c.metaDescription, b.metaDescription),
+			hero: {
+				title: title.length ? title : b.hero.title,
+				subtitle: filled(c.heroSubtitle, b.hero.subtitle),
+				tabs: {
+					mezhgorod: filled(c.heroMezhgorod, b.hero.tabs.mezhgorod),
+					negabarit: filled(c.heroNegabarit, b.hero.tabs.negabarit),
+					gorod: filled(c.heroGorod, b.hero.tabs.gorod)
+				},
+				facts: facts.length ? facts : b.hero.facts
+			},
+			fit: { title: filled(c.fitTitle, b.fit.title), text: filled(c.fitText, b.fit.text) },
+			directions: {
+				title: filled(c.directionsTitle, b.directions.title),
+				rows: {
+					mezhgorod: filled(c.directionMezhgorod, b.directions.rows.mezhgorod),
+					negabarit: filled(c.directionNegabarit, b.directions.rows.negabarit),
+					gorod: filled(c.directionGorod, b.directions.rows.gorod)
+				}
+			},
+			advantagesTitle: filled(c.advantagesTitle, b.advantagesTitle),
+			clientsTitle: filled(c.clientsTitle, b.clientsTitle),
+			processTitle: filled(c.processTitle, b.processTitle),
+			perksTitle: filled(c.perksTitle, b.perksTitle),
+			articlesTitle: filled(c.articlesTitle, b.articlesTitle)
+		},
+		clients: logos.length ? logos : company.clients
+	};
+}
+
+/** Логотипы клиентов из медиатеки в её порядке. Название компании берётся из описания файла (Alternative text). */
+function logosFrom(files: CmsFile[] | null | undefined): Company['clients'] {
+	return (files ?? []).flatMap((file) => {
+		const image = toPicture(file);
+		if (!image) return [];
+		const id = file.name.replace(/\.[^.]+$/, '');
+		// у исходных логотипов размер подправлен на глаз; новый файл рисуется по общему правилу
+		const k = company.clients.find((c) => c.id === id)?.k;
+		return [{ id, name: file.alternativeText ?? '', w: image.w, h: image.h, ...(k ? { k } : {}), image }];
+	});
+}
+
+/* ——— страница списка статей и политика ——— */
+
+type CmsTexts = Record<string, string | null | undefined>;
+
+export function getArticlesPage(): Promise<Company['articlesPage']> {
+	return cached('страница статей', loadArticlesPage, company.articlesPage);
+}
+
+async function loadArticlesPage(base: string): Promise<Company['articlesPage']> {
+	const { data: c } = await cmsGet<{ data: CmsTexts }>(base, '/api/articles-page');
+	const b = company.articlesPage;
+	return {
+		metaTitle: filled(c.metaTitle, b.metaTitle),
+		metaDescription: filled(c.metaDescription, b.metaDescription),
+		title: filled(c.title, b.title),
+		lead: filled(c.lead, b.lead)
+	};
+}
+
+export function getPolicy(): Promise<Policy> {
+	return cached('политика', loadPolicy, policy);
+}
+
+async function loadPolicy(base: string): Promise<Policy> {
+	const { data: c } = await cmsGet<{ data: CmsTexts }>(base, '/api/policy-page');
+	return {
+		metaTitle: filled(c.metaTitle, policy.metaTitle),
+		// страница закрыта от поисковиков, описания для них в админке нет
+		metaDescription: policy.metaDescription,
+		title: filled(c.title, policy.title),
+		body: c.body?.trim() ? textToHtml(c.body) : policy.body
 	};
 }
 
@@ -40,6 +152,8 @@ async function loadHome(base: string): Promise<Home> {
 export type About = { about: Company['about']; reviews: Company['reviews'] };
 
 type CmsAbout = {
+	metaTitle?: string | null;
+	metaDescription?: string | null;
 	lead: string;
 	title: string;
 	intro: string;
@@ -60,7 +174,9 @@ type CmsAbout = {
 	monthFacts: string;
 	fleetTitle: string;
 	fleetPhotos?: CmsFile[] | null;
+	valuesTitle?: string | null;
 	values?: Point[];
+	reviewsTitle?: string | null;
 	reviews?: { name: string; text: string }[];
 };
 
@@ -81,6 +197,8 @@ async function loadAbout(base: string): Promise<About> {
 	const shots = toShots(c.fleetPhotos);
 	return {
 		about: {
+			metaTitle: filled(c.metaTitle, b.metaTitle),
+			metaDescription: filled(c.metaDescription, b.metaDescription),
 			title: c.title,
 			lead: c.lead,
 			intro: paragraphs(c.intro),
@@ -106,7 +224,9 @@ async function loadAbout(base: string): Promise<About> {
 			articles: { title: c.articlesTitle, pinned: pinned.length ? pinned : b.articles.pinned },
 			month: { title: c.monthTitle, text: c.monthText, facts: lines(c.monthFacts) },
 			fleet: { title: c.fleetTitle, ...(shots.length ? { shots } : {}) },
-			values: points(c.values)
+			valuesTitle: filled(c.valuesTitle, b.valuesTitle),
+			values: points(c.values),
+			reviewsTitle: filled(c.reviewsTitle, b.reviewsTitle)
 		},
 		reviews: (c.reviews ?? []).map(({ name, text }) => ({ name, text }))
 	};

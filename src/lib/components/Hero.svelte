@@ -2,37 +2,17 @@
 	import HeroGlobe from './HeroGlobe.svelte';
 	import type { DivisionId } from '#lib/content/types.ts';
 
-	type Tab = {
-		id: DivisionId;
-		sign: string;
-		text: string;
-	};
+	import type { Company } from '#lib/content/company.ts';
 
-	const tabs: Tab[] = [
-		{
-			id: 'mezhgorod',
-			sign: 'Межгород',
-			text: 'Габаритные грузы от 500 кг по России и СНГ. Отдельная машина или место в сборном рейсе.'
-		},
-		{
-			id: 'negabarit',
-			sign: 'Негабарит',
-			text: 'Техника и оборудование от 20 тонн, которые не помещаются в обычный кузов. Подбираем трал, маршрут и разрешения.'
-		},
-		{
-			id: 'gorod',
-			sign: 'Город',
-			text: 'Доставка внутри города для бизнеса, в Москве и других городах России: машины до 1,5 и до 5 тонн, подача к окну погрузки.'
-		}
+	/** Заголовок, тексты направлений и цифры: из админки, раздел «Главная» (в демо из company.ts). */
+	let { hero }: { hero: Company['home']['hero'] } = $props();
+
+	const SIGNS: { id: DivisionId; sign: string }[] = [
+		{ id: 'mezhgorod', sign: 'Межгород' },
+		{ id: 'negabarit', sign: 'Негабарит' },
+		{ id: 'gorod', sign: 'Город' }
 	];
-
-	const facts = [
-		{ value: '10+', label: 'лет на рынке' },
-		{ value: '1000+', label: 'корпоративных клиентов' },
-		{ value: '99,9%', label: 'доставок в срок' }
-	];
-
-	const titleWords = ['Грузоперевозки', 'по России', 'и СНГ'];
+	const tabs = $derived(SIGNS.map((t) => ({ ...t, text: hero.tabs[t.id] })));
 
 	let mode = $state<DivisionId>('mezhgorod');
 	const active = $derived(tabs.find((t) => t.id === mode) ?? tabs[0]);
@@ -58,10 +38,10 @@
 <section class="hero on-dark" data-mode={mode}>
 	<div class="wrap copy">
 		<h1 class="display h-hero">
-			{#each titleWords as word, i (word)}
+			{#each hero.title as word, i (i)}
 				<span class="w" style:--i={i}><span>{word}</span></span>{' '}
 			{/each}
-			<span class="w sub" style:--i={titleWords.length}><span>Федеральная транспортная компания для юридических лиц</span></span>
+			<span class="w sub" style:--i={hero.title.length}><span>{hero.subtitle}</span></span>
 		</h1>
 
 		<div class="panel" aria-live="polite">
@@ -97,7 +77,7 @@
 
 
 		<dl class="facts nums">
-			{#each facts as f (f.label)}
+			{#each hero.facts as f, i (i)}
 				<div>
 					<dt>{f.label}</dt>
 					<dd>{f.value}</dd>
@@ -143,6 +123,9 @@
 
 	h1 {
 		max-width: 9.5em;
+		/* заголовок правят в админке: слово длиннее экрана переносится, а не уезжает за край */
+		overflow-wrap: anywhere;
+		hyphens: auto;
 		text-shadow: 0 0 2.5rem var(--color-night);
 	}
 

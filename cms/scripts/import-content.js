@@ -1,8 +1,9 @@
 'use strict';
-// Переносит в админку тексты и фото сайта (контакты, вакансии, услуги, главная, «О компании», направления) из seed/content.json (так они были в коде сайта на момент переноса).
+// Переносит в админку тексты и фото сайта (контакты, вакансии, услуги, главная, «О компании», направления, страница списка статей, политика) из seed/content.json (так они были в коде сайта на момент переноса).
 // Запуск на сервере из корня репозитория:
 //   docker compose exec -T cms node scripts/import-content.js
 // Раздел, в котором в админке уже есть хоть одна запись, не трогает: повторный запуск ничего не затрёт.
+// Исключение: поля из списка ADDED, которые появились в разделе после первого переноса. Их скрипт заполняет, пока они пустые.
 // Потом кладёт в медиатеку фото сайта (список в ключе media того же файла) и ставит их в пустые поля фото
 // разделов «О компании», «Межгород», «Город» и в обложки закреплённых статей. Поле, где фото уже есть, не трогает.
 // Файлы скрипт берёт у сайта по адресу SITE_URL (в Docker это http://web:3000), поэтому сайт должен быть запущен.
@@ -20,10 +21,26 @@ const SECTIONS = [
   { uid: 'api::mezhgorod-page.mezhgorod-page', key: 'mezhgorod', name: 'Направление: Межгород' },
   { uid: 'api::negabarit-page.negabarit-page', key: 'negabarit', name: 'Направление: Негабарит' },
   { uid: 'api::gorod-page.gorod-page', key: 'gorod', name: 'Направление: Город' },
+  { uid: 'api::articles-page.articles-page', key: 'articlesPage', name: 'Статьи: страница списка' },
+  { uid: 'api::policy-page.policy-page', key: 'policyPage', name: 'Политика конфиденциальности' },
 ];
+
+// Поля, которые добавили в разделы после первого переноса. Пустое поле сайт заменяет текстом из кода,
+// поэтому заполнить его из seed безопасно: на сайте ничего не меняется, а сотрудник видит текст в админке.
+const ADDED = {
+  home: [
+    'heroTitle', 'heroSubtitle', 'heroMezhgorod', 'heroNegabarit', 'heroGorod', 'heroFacts', 'fitTitle', 'fitText',
+    'directionsTitle', 'directionMezhgorod', 'directionNegabarit', 'directionGorod', 'advantagesTitle',
+    'clientsTitle', 'processTitle', 'perksTitle', 'articlesTitle', 'metaTitle', 'metaDescription',
+  ],
+  about: ['valuesTitle', 'reviewsTitle', 'metaTitle', 'metaDescription'],
+  contact: ['footerText', 'lead', 'directText', 'metaTitle'],
+  vacancies: ['metaTitle'],
+};
 
 // Разделы с полями фото. Какие поля заполнять, написано в seed: media.<key>.
 const MEDIA_PAGES = [
+  { uid: 'api::home-page.home-page', key: 'home', name: 'Главная' },
   { uid: 'api::about-page.about-page', key: 'about', name: 'О компании' },
   { uid: 'api::mezhgorod-page.mezhgorod-page', key: 'mezhgorod', name: 'Направление: Межгород' },
   { uid: 'api::gorod-page.gorod-page', key: 'gorod', name: 'Направление: Город' },
@@ -33,16 +50,18 @@ const ARTICLE = 'api::article.article';
 /** В разделе нет правок, которые сотрудник ещё не опубликовал: так же считает статус сама админка. */
 const inSync = (draft, published) => Boolean(published) && new Date(draft.updatedAt) <= new Date(published.updatedAt);
 
-/** Сохраняет фото в черновик и публикует, если этим не выпустит на сайт чужие недописанные правки. */
-async function saveMedia(app, uid, draft, data, name) {
+const isEmpty = (v) => (Array.isArray(v) ? !v.length : !v);
+
+/** Сохраняет новые данные (what: «фото» или «новые поля») в черновик и публикует, если этим не выпустит на сайт чужие недописанные правки. */
+async function save(app, uid, draft, data, name, what) {
   const docs = app.documents(uid);
   const published = await docs.findFirst({ filters: { documentId: draft.documentId }, status: 'published', fields: ['updatedAt'] });
   await docs.update({ documentId: draft.documentId, data });
   if (inSync(draft, published)) {
     await docs.publish({ documentId: draft.documentId });
-    console.log(`${name}: фото добавлены и опубликованы (${Object.keys(data).join(', ')}).`);
+    console.log(`${name}: ${what} добавлены и опубликованы (${Object.keys(data).join(', ')}).`);
   } else {
-    console.log(`${name}: фото добавлены в черновик (${Object.keys(data).join(', ')}). В разделе есть неопубликованные правки: откройте его в админке и нажмите «Опубликовать».`);
+    console.log(`${name}: ${what} добавлены в черновик (${Object.keys(data).join(', ')}). В разделе есть неопубликованные правки: откройте его в админке и нажмите «Опубликовать».`);
   }
 }
 
@@ -81,7 +100,7 @@ async function importMedia(app, media) {
         console.log(`Статьи «${slug}» в админке нет: в закреплённые не попала.`);
         continue;
       }
-      if (!draft.cover) await saveMedia(app, ARTICLE, draft, { cover: await fileId(cover) }, `Статья «${slug}»`);
+      if (!draft.cover) await save(app, ARTICLE, draft, { cover: await fileId(cover) }, `Статья «${slug}»`, 'фото');
       found.push({ documentId: draft.documentId });
     }
     return { set: found };
@@ -105,7 +124,7 @@ async function importMedia(app, media) {
           for (const photo of value) data[field].push(await fileId(photo));
         } else data[field] = await fileId(value);
       }
-      if (Object.keys(data).length) await saveMedia(app, uid, draft, data, name);
+      if (Object.keys(data).length) await save(app, uid, draft, data, name, 'фото');
       else console.log(`${name}: фото уже есть, пропускаю.`);
     }
   } finally {
@@ -122,7 +141,12 @@ async function main() {
   for (const { uid, key, name } of SECTIONS) {
     const docs = app.documents(uid);
     if (await docs.findFirst()) {
-      console.log(`${name}: уже заполнены, пропускаю.`);
+      // раздел уже перенесён: дописываем только поля, которые появились позже и ещё пусты
+      const fields = Array.isArray(seed[key]) ? [] : (ADDED[key] ?? []).filter((f) => !isEmpty(seed[key][f]));
+      const draft = fields.length ? await docs.findFirst({ populate: fields.filter((f) => typeof seed[key][f] === 'object') }) : null;
+      const data = Object.fromEntries(fields.filter((f) => isEmpty(draft[f])).map((f) => [f, seed[key][f]]));
+      if (Object.keys(data).length) await save(app, uid, draft, data, name, 'новые поля');
+      else console.log(`${name}: уже заполнены, пропускаю.`);
       continue;
     }
     // одиночный раздел в seed объектом, список записей массивом

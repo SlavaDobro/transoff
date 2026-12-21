@@ -1,34 +1,27 @@
 <script lang="ts">
 	import { url } from '#lib/url.ts';
+	import { pictureSrc } from '#lib/picture.ts';
+	import type { Company } from '#lib/content/company.ts';
 	/*
-	  «Нам доверяют свои грузы»: логотипы клиентов с transoff.ru.
-	  Росатом и OZON убраны по просьбе заказчика (2026-12-16), не возвращать без его согласия.
-	  Все приведены к одному виду: белый знак на прозрачном фоне (static/clients, webp).
+	  «Среди наших клиентов»: логотипы с transoff.ru, все одного вида: белый знак на прозрачном фоне.
+	  На сервере заголовок и логотипы из админки: «Главная» → «Клиенты: логотипы» (c.image из её медиатеки).
+	  Пока там пусто и в демо: company.clients и файлы static/clients/{id}.webp.
 	  Высота подобрана по площади: широкий логотип ниже квадратного, чтобы все весили одинаково.
 	*/
-	const CLIENTS = [
-		{ id: 'gazpromneft', name: 'Газпром нефть', w: 377, h: 180 },
-		{ id: 'severstal', name: 'Северсталь', w: 159, h: 180 },
-		{ id: 'wildberries', name: 'Wildberries', w: 480, h: 131 },
-		{ id: 'askona', name: 'Askona', w: 476, h: 111 },
-		{ id: 'tn', name: 'ТЕХНОНИКОЛЬ', w: 179, h: 180, k: 0.85 },
-		{ id: 'rusprodukt', name: 'Русский продукт', w: 342, h: 180 },
-		{ id: 'arhbum', name: 'АрхБум', w: 295, h: 156 },
-		{ id: 'sintec', name: 'SINTEC Group', w: 180, h: 180, k: 0.8 },
-		{ id: 'polyplastic', name: 'Полипластик', w: 285, h: 180 }
-	];
+	type Client = Company['clients'][number];
+	let { title, items }: { title: string; items: Client[] } = $props();
 
 	/** Высота в em: квадратный знак около 3,4em, длинный пропорционально ниже. */
-	const size = (c: (typeof CLIENTS)[number]) => Math.min(3.4, 4 / Math.sqrt(c.w / c.h)) * (c.k ?? 1);
+	const size = (c: Client) => Math.min(3.4, 4 / Math.sqrt(c.w / c.h)) * (c.k ?? 1);
 </script>
 
 <div class="clients">
-	<h2 class="title">Среди наших клиентов</h2>
+	<h2 class="title">{title}</h2>
 	<ul>
-		{#each CLIENTS as c (c.id)}
+		{#each items as c, i (i)}
 			<li>
 				<img
-					src={url(`/clients/${c.id}.webp`)}
+					src={c.image ? pictureSrc(c.image, 400) : url(`/clients/${c.id}.webp`)}
 					alt={c.name}
 					width={c.w}
 					height={c.h}

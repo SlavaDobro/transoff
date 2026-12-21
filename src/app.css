@@ -274,6 +274,8 @@
 		font-size: 1.0625rem;
 		line-height: 1.65;
 		max-width: 44rem;
+		/* текст приходит из админки: длинная ссылка или слово переносится, а не уходит за край экрана */
+		overflow-wrap: break-word;
 	}
 
 	.prose > * + * {

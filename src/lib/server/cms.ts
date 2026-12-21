@@ -52,6 +52,20 @@ export async function cached<T>(key: string, load: (base: string) => Promise<T>,
 	return pending;
 }
 
+/** Текст из админки, а если поле там пустое, текст из файлов сайта: новое поле пусто, пока его не заполнил перенос. */
+export const filled = (v: string | null | undefined, fallback: string) => v?.trim() || fallback;
+
+/** Текст, набранный в админке без HTML, разбивается на абзацы по пустым строкам. */
+export function textToHtml(body: string): string {
+	const text = body.trim();
+	if (text.startsWith('<')) return text;
+	const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	return text
+		.split(/\n\s*\n/)
+		.map((p) => `<p>${escape(p.trim()).replace(/\n/g, '<br>')}</p>`)
+		.join('');
+}
+
 /** GET к REST API Strapi, путь вида /api/articles?..., ответ JSON. */
 export async function cmsGet<T>(base: string, pathAndQuery: string): Promise<T> {
 	const res = await fetch(base + pathAndQuery, { signal: AbortSignal.timeout(TIMEOUT_MS) });

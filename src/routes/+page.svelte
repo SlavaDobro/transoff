@@ -17,11 +17,14 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	/** Тексты главной: из админки, раздел «Главная» (в демо из company.ts). */
+	const home = $derived(data.home);
 
-	const rows: Record<DivisionId, { title: string; fleet: VehicleId[]; cargo?: { l: number; h: number } }> = {
-		mezhgorod: { title: 'Габаритные грузы по России и СНГ', fleet: ['euro'] },
-		negabarit: { title: 'Техника и оборудование на тралах', fleet: ['tral'], cargo: { l: 8.2, h: 3.3 } },
-		gorod: { title: 'Доставка внутри города', fleet: ['gazel', 'five'] }
+	/** Машины в блоке направлений. Заголовки рядов в home.directions.rows. */
+	const rows: Record<DivisionId, { fleet: VehicleId[]; cargo?: { l: number; h: number } }> = {
+		mezhgorod: { fleet: ['euro'] },
+		negabarit: { fleet: ['tral'], cargo: { l: 8.2, h: 3.3 } },
+		gorod: { fleet: ['gazel', 'five'] }
 	};
 
 	/** Все машины нарисованы в одном масштабе: ширина рисунка пропорциональна длине машины. */
@@ -55,23 +58,17 @@
 	});
 </script>
 
-<Seo
-	title="Грузоперевозки по России и СНГ для юридических лиц — Трансофф"
-	description="Федеральная транспортная компания Трансофф: грузы компаний по России и СНГ, негабарит и доставка внутри города в Москве и других городах. Еврофуры, машины до 5 и 1,5 тонны, сборные грузы, тралы и разрешения."
-/>
+<Seo title={home.metaTitle} description={home.metaDescription} />
 
-<Hero />
+<Hero hero={home.hero} />
 
 <section class="fit-section" id="podbor">
 	<div class="wrap">
 		<CargoFit>
 			{#snippet head()}
 				<header class="section-head">
-					<h2 class="display h-section">Какая машина нужна под ваш груз</h2>
-					<p class="lead">
-						Введите массу и размеры. Покажем подходящий транспорт и подскажем, потребуется ли
-						разрешение на негабарит.
-					</p>
+					<h2 class="display h-section">{home.fit.title}</h2>
+					<p class="lead">{home.fit.text}</p>
 				</header>
 			{/snippet}
 		</CargoFit>
@@ -81,7 +78,7 @@
 <section class="directions" bind:this={directions}>
 	<div class="wrap">
 		<header class="section-head">
-			<h2 class="display h-section">Три направления в одной компании</h2>
+			<h2 class="display h-section">{home.directions.title}</h2>
 		</header>
 
 		{#each data.nav.divisions as d (d.id)}
@@ -90,7 +87,7 @@
 			<article class="direction">
 				<div class="direction-text">
 					<a class="sign sign-lg sign-on-light sign-{d.id}" href={url(`/${d.path}`)}>{d.sign}</a>
-					<h3 class="display h-block">{row.title}</h3>
+					<h3 class="display h-block">{home.directions.rows[d.id]}</h3>
 					<p>{nbsp(d.lead)}</p>
 					{#if list.length}
 						<ul class="service-links">
@@ -118,7 +115,7 @@
 
 <section class="facts on-dark" aria-labelledby="facts-title">
 	<div class="wrap">
-		<h2 class="display h-section facts-title" id="facts-title">Почему выбирают Трансофф</h2>
+		<h2 class="display h-section facts-title" id="facts-title">{home.advantagesTitle}</h2>
 		<dl>
 			{#each data.stats as stat, i (i)}
 				<div>
@@ -147,18 +144,18 @@
 				<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" /></svg>
 			</button>
 		{/if}
-		<Clients />
+		<Clients title={home.clientsTitle} items={data.clients} />
 	</div>
 </section>
 
 <section class="process">
 	<div class="wrap process-grid">
 		<div>
-			<h2 class="display h-section">От заявки до подачи машины</h2>
+			<h2 class="display h-section">{home.processTitle}</h2>
 			<div class="steps"><RouteSteps items={data.steps} /></div>
 		</div>
 		<div>
-			<h2 class="display h-block perks-title">Что вы получаете</h2>
+			<h2 class="display h-block perks-title">{home.perksTitle}</h2>
 			<ul class="perks">
 				{#each data.perks as perk, ix (ix)}
 					<li>
@@ -176,7 +173,7 @@
 <section class="journal">
 	<div class="wrap">
 		<header class="journal-head">
-			<h2 class="display h-section">Статьи о перевозках</h2>
+			<h2 class="display h-section">{home.articlesTitle}</h2>
 			<a class="link" href={url('/stati')}>Все статьи</a>
 		</header>
 		<ul class="article-list">

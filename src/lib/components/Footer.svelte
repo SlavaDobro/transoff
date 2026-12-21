@@ -14,7 +14,7 @@
 		<div class="top">
 			<div class="brand">
 				<a class="logo" href={url('/')} aria-label="TRANSOFF, на главную"><Logo tagline /></a>
-				<p>Федеральная транспортная компания для юридических лиц. Перевозки по России и СНГ.</p>
+				<p>{nav.company.tagline}</p>
 				<a class="phone nums" href={nav.company.phoneHref}>{nav.company.phone}</a>
 				<a class="link" href="mailto:{nav.company.email}">{nav.company.email}</a>
 			</div>

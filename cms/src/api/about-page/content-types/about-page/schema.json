@@ -46,7 +46,9 @@
     "ceoPhoto": {
       "type": "media",
       "multiple": false,
-      "allowedTypes": ["images"]
+      "allowedTypes": [
+        "images"
+      ]
     },
     "cultureTitle": {
       "type": "string",
@@ -64,7 +66,9 @@
     "culturePhotos": {
       "type": "media",
       "multiple": true,
-      "allowedTypes": ["images"]
+      "allowedTypes": [
+        "images"
+      ]
     },
     "articlesTitle": {
       "type": "string",
@@ -94,17 +98,31 @@
     "fleetPhotos": {
       "type": "media",
       "multiple": true,
-      "allowedTypes": ["images"]
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "valuesTitle": {
+      "type": "string"
     },
     "values": {
       "type": "component",
       "repeatable": true,
       "component": "shared.point"
     },
+    "reviewsTitle": {
+      "type": "string"
+    },
     "reviews": {
       "type": "component",
       "repeatable": true,
       "component": "shared.review"
+    },
+    "metaTitle": {
+      "type": "string"
+    },
+    "metaDescription": {
+      "type": "text"
     }
   }
 }

@@ -3,10 +3,15 @@ import type { Core, UID } from '@strapi/strapi';
 // Русские подписи полей в админке. Ставятся при запуске, только пока у поля подпись по умолчанию,
 // поэтому ручные правки в «Настроить представление» не затираются.
 // Третьим идут прежние подсказки поля: если в админке стоит одна из них, она заменяется новой.
+// Поле, которое добавили в раздел позже, Strapi дописывает в конец формы: placeNewFields ставит его на место по схеме.
 type Labels = Record<string, [label: string, hint?: string, oldHints?: string[]]>;
 
 const FILE_CARD =
   'Свойства файла: три точки на нём → Edit. Alternative text слышат незрячие и читают поисковики. Значок рамки над фото открывает Crop & Focus area: кружок ставят на то, что нельзя обрезать.';
+
+const META_TITLE = 'До 60 знаков. Название вкладки браузера и ссылки в Яндексе и Google.';
+const META_DESCRIPTION = 'До 200 знаков. Показывается в Яндексе и Google под ссылкой.';
+// У новых полей с текстом пустое значение значит прежний текст сайта (из кода): так сайт не пустеет до переноса.
 
 const CONTENT_TYPES: Record<string, Labels> = {
   'api::article.article': {
@@ -27,11 +32,19 @@ const CONTENT_TYPES: Record<string, Labels> = {
   },
   'api::contact.contact': {
     phone: ['Общий телефон', 'Как показывать на сайте, например 8 (800) 201-77-89. Ссылка для звонка соберётся сама.'],
-    email: ['Общая почта', 'В политике конфиденциальности почта оператора записана отдельно. Если она тоже меняется, скажите разработчику.'],
+    email: [
+      'Общая почта',
+      'В политике конфиденциальности почта оператора записана отдельно: раздел «Политика конфиденциальности».',
+      ['В политике конфиденциальности почта оператора записана отдельно. Если она тоже меняется, скажите разработчику.'],
+    ],
     address: ['Адрес офиса', 'Через запятые: город, улица, дом, корпус, бизнес-центр. Страница «Контакты» делит адрес по запятым.'],
     metro: ['Метро'],
     socials: ['Соцсети', 'В подвале сайта.'],
+    footerText: ['Строка в подвале', 'Под логотипом в подвале сайта.'],
     divisions: ['Прямые линии направлений', 'Если у направления нет своего телефона, на сайте показывается общий.'],
+    lead: ['Страница «Контакты»: текст под заголовком'],
+    directText: ['Страница «Контакты»: текст у прямых линий'],
+    metaTitle: ['Страница «Контакты»: заголовок для поисковиков', `${META_TITLE} Описание для поисковиков сайт собирает сам из телефона и метро.`],
   },
   'api::service.service': {
     navTitle: ['Название в меню'],
@@ -54,8 +67,31 @@ const CONTENT_TYPES: Record<string, Labels> = {
     updatedAt: ['Изменено'],
   },
   'api::home-page.home-page': {
+    heroTitle: ['Первый экран: заголовок', 'Каждая строка здесь это часть заголовка: она появляется отдельно и не рвётся при переносе.'],
+    heroSubtitle: ['Первый экран: подзаголовок'],
+    heroMezhgorod: ['Первый экран: текст «Межгород»', 'Виден под заголовком, пока выбрана кнопка «Межгород».'],
+    heroNegabarit: ['Первый экран: текст «Негабарит»'],
+    heroGorod: ['Первый экран: текст «Город»'],
+    heroFacts: ['Первый экран: цифры', 'Три цифры внизу первого экрана, видны только на компьютере. Значение коротко: 10+, 99,9%.'],
+    fitTitle: ['Подбор машины: заголовок'],
+    fitText: ['Подбор машины: текст'],
+    directionsTitle: ['Направления: заголовок блока'],
+    directionMezhgorod: ['Направления: заголовок «Межгород»', 'Строка под названием направления. Текст и список услуг под ней берутся из раздела направления и из услуг.'],
+    directionNegabarit: ['Направления: заголовок «Негабарит»'],
+    directionGorod: ['Направления: заголовок «Город»'],
+    advantagesTitle: ['Преимущества: заголовок блока', 'Над цифрами и сеткой преимуществ.'],
     stats: ['Цифры', 'Крупные цифры на главной и на странице «О компании». Значение коротко: 10+, ТОП-100, 99,9%.'],
     advantages: ['Преимущества', 'Сетка преимуществ на главной.'],
+    clientsTitle: ['Клиенты: заголовок'],
+    clientLogos: [
+      'Клиенты: логотипы',
+      'Белый знак на прозрачном фоне, WebP или PNG, высота от 180 пикселей. Порядок как здесь. Название компании впишите в Alternative text файла (три точки на файле → Edit): его слышат незрячие. Пусто: на сайте прежние логотипы.',
+    ],
+    processTitle: ['Заголовок блока шагов', 'Сами шаги берутся из раздела «Направление: Межгород», блок «Как начинаем работу».'],
+    perksTitle: ['Заголовок блока выгод', 'Сами пункты берутся из раздела «Направление: Межгород», блок «Что вы получаете».'],
+    articlesTitle: ['Заголовок блока статей', 'Над тремя последними статьями.'],
+    metaTitle: ['Заголовок для поисковиков', META_TITLE],
+    metaDescription: ['Описание для поисковиков', META_DESCRIPTION],
   },
   'api::about-page.about-page': {
     lead: ['Текст под заголовком «О компании»'],
@@ -89,8 +125,12 @@ const CONTENT_TYPES: Record<string, Labels> = {
     monthFacts: ['Заказы за месяц: факты', 'Каждый факт с новой строки.'],
     fleetTitle: ['Заголовок блока автопарка', '', ['Фото автопарка меняет разработчик.']],
     fleetPhotos: ['Фото автопарка', `Лента фото под заголовком, порядок как здесь. Подпись под фото берётся из поля Caption файла. Пусто: на сайте прежние фото. ${FILE_CARD}`],
+    valuesTitle: ['Ценности: заголовок блока'],
     values: ['Ценности'],
+    reviewsTitle: ['Отзывы: заголовок блока'],
     reviews: ['Отзывы клиентов'],
+    metaTitle: ['Заголовок для поисковиков', META_TITLE],
+    metaDescription: ['Описание для поисковиков', META_DESCRIPTION],
   },
   'api::mezhgorod-page.mezhgorod-page': {
     title: ['Заголовок страницы'],
@@ -143,6 +183,18 @@ const CONTENT_TYPES: Record<string, Labels> = {
     lead: ['Текст под заголовком'],
     items: ['Вакансии', 'Порядок здесь = порядок на странице. Нет ни одной: на сайте «Сейчас открытых вакансий нет».'],
     contact: ['Куда откликаться', 'Почта и телефон, например hr@transoff.ru, 8 (920) 095-31-48.'],
+    metaTitle: ['Заголовок для поисковиков', `${META_TITLE} Описание для поисковиков сайт собирает сам из названий вакансий.`],
+  },
+  'api::articles-page.articles-page': {
+    title: ['Заголовок страницы'],
+    lead: ['Текст под заголовком'],
+    metaTitle: ['Заголовок для поисковиков', META_TITLE],
+    metaDescription: ['Описание для поисковиков', META_DESCRIPTION],
+  },
+  'api::policy-page.policy-page': {
+    title: ['Заголовок страницы'],
+    body: ['Текст политики', 'HTML: заголовки разделов в h2, абзацы в p, списки в ul и li. Текст без HTML сайт разобьёт на абзацы по пустым строкам. Почта оператора и адрес сайта записаны прямо в тексте.'],
+    metaTitle: ['Название вкладки браузера', 'Страница закрыта от поисковиков, поэтому описания для них у неё нет.'],
   },
 };
 
@@ -201,12 +253,13 @@ const LISTS: Record<string, { untouched: string; mainField: string; sortBy: stri
   },
 };
 
-function apply(config: any, labels: Labels): boolean {
+function apply(config: any, labels: Labels, fresh: string[] = []): boolean {
   let changed = false;
   for (const [field, [label, hint, oldHints]] of Object.entries(labels)) {
     const meta = config.metadatas?.[field];
     if (!meta) continue;
     if (meta.edit?.label === field) {
+      fresh.push(field);
       meta.edit.label = label;
       if (hint) meta.edit.description = hint;
       changed = true;
@@ -222,6 +275,37 @@ function apply(config: any, labels: Labels): boolean {
   return changed;
 }
 
+type Cell = { name: string; size: number };
+
+/**
+ * Ставит новые поля формы туда, где они стоят в schema.json: сразу после поля, которое идёт перед ними.
+ * Остальные поля не переставляет. После свежей установки менять нечего: форма и так собрана по схеме.
+ */
+function placeNewFields(config: any, schemaOrder: string[], fresh: string[]): boolean {
+  if (!Array.isArray(config.layouts?.edit)) return false;
+  const cells: Cell[] = config.layouts.edit.flat();
+  const before = cells.map((c) => c.name).join();
+  for (const name of schemaOrder) {
+    if (!fresh.includes(name)) continue;
+    const from = cells.findIndex((c) => c.name === name);
+    if (from < 0) continue;
+    const [cell] = cells.splice(from, 1);
+    let after = -1;
+    for (let i = schemaOrder.indexOf(name) - 1; i >= 0 && after < 0; i--) after = cells.findIndex((c) => c.name === schemaOrder[i]);
+    cells.splice(after + 1, 0, cell);
+  }
+  if (cells.map((c) => c.name).join() === before) return false;
+  // ряды собираются так же, как их собирает сама админка: подряд, пока ширина ряда не больше 12
+  const rows: Cell[][] = [];
+  for (const cell of cells) {
+    const row = rows[rows.length - 1];
+    if (row && row.reduce((sum, c) => sum + c.size, 0) + cell.size <= 12) row.push(cell);
+    else rows.push([cell]);
+  }
+  config.layouts.edit = rows;
+  return true;
+}
+
 export async function setRussianLabels(strapi: Core.Strapi) {
   const cm = strapi.plugin('content-manager');
 
@@ -230,7 +314,9 @@ export async function setRussianLabels(strapi: Core.Strapi) {
     const contentType = strapi.contentType(uid as UID.ContentType);
     if (!contentType) continue;
     const { uid: _uid, ...config } = await contentTypes.findConfiguration(contentType);
-    let changed = apply(config, labels);
+    const fresh: string[] = [];
+    let changed = apply(config, labels, fresh);
+    if (placeNewFields(config, Object.keys(contentType.attributes), fresh)) changed = true;
     const view = LISTS[uid];
     if (view && String(config.layouts?.list) === view.untouched) {
       config.settings = { ...config.settings, mainField: view.mainField, defaultSortBy: view.sortBy, defaultSortOrder: view.order };

@@ -32,10 +32,7 @@
 
 </script>
 
-<Seo
-	title="О компании Трансофф — грузоперевозки для юридических лиц"
-	description="Трансофф: федеральная транспортная компания для бизнеса. Больше 100 машин, больше 1000 заказов в месяц, перевозки по России и СНГ, головной офис в Москве."
-/>
+<Seo title={about.metaTitle} description={about.metaDescription} />
 
 <PageHero title="О компании" lead={about.lead}>
 	{#snippet aside()}
@@ -118,7 +115,7 @@
 <!-- ценности -->
 <section class="values">
 	<div class="wrap grid-2">
-		<h2 class="display h-block">На чём держится работа</h2>
+		<h2 class="display h-block">{about.valuesTitle}</h2>
 		<ul>
 			{#each about.values as value, ix (ix)}
 				<li>
@@ -133,7 +130,7 @@
 <!-- отзывы -->
 <section class="reviews" aria-labelledby="reviews-title">
 	<div class="wrap">
-		<h2 class="display h-block" id="reviews-title">Что пишут клиенты</h2>
+		<h2 class="display h-block" id="reviews-title">{about.reviewsTitle}</h2>
 		<ul class="quotes">
 			{#each data.reviews as r, ix (ix)}
 				<li>

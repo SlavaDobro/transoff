@@ -1,7 +1,7 @@
 {
   "kind": "singleType",
   "collectionName": "contacts",
-  "info": { "singularName": "contact", "pluralName": "contacts", "displayName": "Контакты", "description": "Общая линия, почта, адрес и соцсети (шапка, подвал, страница «Контакты»), прямые линии направлений" },
+  "info": { "singularName": "contact", "pluralName": "contacts", "displayName": "Контакты", "description": "Общая линия, почта, адрес и соцсети (шапка, подвал, страница «Контакты»), прямые линии направлений, тексты страницы «Контакты»" },
   "options": { "draftAndPublish": true },
   "attributes": {
     "phone": { "type": "string", "required": true },
@@ -9,6 +9,10 @@
     "address": { "type": "string", "required": true },
     "metro": { "type": "string" },
     "socials": { "type": "component", "repeatable": true, "component": "shared.link" },
-    "divisions": { "type": "component", "repeatable": true, "component": "contacts.division-line" }
+    "footerText": { "type": "string" },
+    "divisions": { "type": "component", "repeatable": true, "component": "contacts.division-line" },
+    "lead": { "type": "text" },
+    "directText": { "type": "text" },
+    "metaTitle": { "type": "string" }
   }
 }

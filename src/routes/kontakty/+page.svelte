@@ -94,7 +94,7 @@
 </script>
 
 <Seo
-	title="Контакты Трансофф — телефоны, почта, адрес офиса"
+	title={data.page.metaTitle}
 	description={`Контакты транспортной компании Трансофф: общая линия ${c.phone}, прямые телефоны логистов по направлениям, офис в Москве${c.metro ? ` у метро ${c.metro.replace(/^м\.\s*/, '')}` : ''}.`}
 />
 
@@ -111,10 +111,7 @@
 	<div class="wrap hero-grid">
 		<div class="intro">
 			<h1 class="display" id="hero-title">Контакты</h1>
-			<p class="lead">
-				Расскажите, что и куда нужно отвезти. Логист подберёт машину, посчитает ставку и останется на
-				связи до выгрузки.
-			</p>
+			<p class="lead">{data.page.lead}</p>
 		</div>
 
 		<div class="line">
@@ -147,7 +144,7 @@
 	<div class="wrap">
 		<header class="direct-head">
 			<h2 class="display h-section" id="direct-title">Прямые линии</h2>
-			<p>Если направление уже понятно, звоните логистам напрямую: так ответят быстрее.</p>
+			<p>{data.page.directText}</p>
 		</header>
 
 		<ul class="rows">

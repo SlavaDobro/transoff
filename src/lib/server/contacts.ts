@@ -1,12 +1,14 @@
 import { company, nav, type Nav } from '#lib/content/site.ts';
+import type { Company } from '#lib/content/company.ts';
 import { tel } from '#lib/format.ts';
-import { cached, cmsGet, DIVISION_IDS } from './cms.ts';
+import { cached, cmsGet, filled, DIVISION_IDS } from './cms.ts';
 import { getServices } from './services.ts';
 import { getDivision } from './pages.ts';
 
 /**
  * Навигация для шапки, подвала и формы. Из админки: контакты (общая линия, почта, адрес, соцсети,
  * прямые линии направлений), список услуг, подписи и пункты направлений. Без CMS_URL всё из файлов src/lib/content.
+ * Из того же раздела «Контакты» строка в подвале и тексты страницы «Контакты».
  */
 
 type Link = { label: string; href: string };
@@ -17,14 +19,24 @@ type CmsContacts = {
 	metro?: string | null;
 	socials?: Link[];
 	divisions?: { division: string; phone?: string | null; email?: string | null; messengers?: Link[] }[];
+	footerText?: string | null;
+	metaTitle?: string | null;
+	lead?: string | null;
+	directText?: string | null;
 };
+
+type Contacts = { nav: Nav; page: Company['contactsPage'] };
+const contacts = () => cached<Contacts>('контакты', loadContacts, { nav, page: company.contactsPage });
+
+/** Тексты страницы «Контакты». */
+export const getContactsPage = async () => (await contacts()).page;
 
 const links = (list: Link[] | undefined) => (list ?? []).map(({ label, href }) => ({ label, href }));
 const orUndefined = (v: string | null | undefined) => (v ? v : undefined);
 
 export async function getNav(): Promise<Nav> {
-	const [withContacts, services, ...texts] = await Promise.all([
-		cached('контакты', loadContacts, nav),
+	const [{ nav: withContacts }, services, ...texts] = await Promise.all([
+		contacts(),
 		getServices(),
 		...nav.divisions.map((d) => getDivision(d.id))
 	]);
@@ -43,14 +55,15 @@ export async function getNav(): Promise<Nav> {
 	};
 }
 
-async function loadContacts(base: string): Promise<Nav> {
+async function loadContacts(base: string): Promise<Contacts> {
 	const query = new URLSearchParams({
 		'populate[socials]': 'true',
 		'populate[divisions][populate][messengers]': 'true'
 	});
 	const { data: c } = await cmsGet<{ data: CmsContacts }>(base, `/api/contact?${query}`);
 	const lines = new Map((c.divisions ?? []).map((d) => [DIVISION_IDS[d.division], d]));
-	return {
+	const page = company.contactsPage;
+	const withContacts: Nav = {
 		...nav,
 		company: {
 			name: company.name,
@@ -59,7 +72,8 @@ async function loadContacts(base: string): Promise<Nav> {
 			email: c.email,
 			address: c.address,
 			metro: c.metro ?? '',
-			socials: links(c.socials)
+			socials: links(c.socials),
+			tagline: filled(c.footerText, company.tagline)
 		},
 		divisions: nav.divisions.map((d) => {
 			const line = lines.get(d.id);
@@ -74,5 +88,13 @@ async function loadContacts(base: string): Promise<Nav> {
 				messengers: messengers.length ? messengers : undefined
 			};
 		})
+	};
+	return {
+		nav: withContacts,
+		page: {
+			metaTitle: filled(c.metaTitle, page.metaTitle),
+			lead: filled(c.lead, page.lead),
+			directText: filled(c.directText, page.directText)
+		}
 	};
 }

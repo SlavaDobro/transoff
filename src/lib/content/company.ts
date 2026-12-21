@@ -1,5 +1,6 @@
 import type { Picture } from '#lib/picture.ts';
 import type { FleetShot } from './fleet.ts';
+import type { DivisionId } from './types.ts';
 
 export type Company = {
 	name: string;
@@ -12,7 +13,42 @@ export type Company = {
 	stats: { value: string; label: string }[];
 	/** Преимущества, согласованные с руководством. Цифры из stats здесь не повторяются. */
 	advantages: { title: string; text: string }[];
+	/** Главная: тексты для поисковиков, первый экран и заголовки разделов. */
+	home: {
+		metaTitle: string;
+		metaDescription: string;
+		hero: {
+			/** Части заголовка: появляются по очереди, каждая не рвётся при переносе. */
+			title: string[];
+			subtitle: string;
+			/** Текст под заголовком для кнопки каждого направления. */
+			tabs: Record<DivisionId, string>;
+			facts: { value: string; label: string }[];
+		};
+		/** Подбор машины по массе и размерам груза. */
+		fit: { title: string; text: string };
+		/** Блок «Три направления»: rows это заголовок у каждого направления. */
+		directions: { title: string; rows: Record<DivisionId, string> };
+		advantagesTitle: string;
+		clientsTitle: string;
+		processTitle: string;
+		perksTitle: string;
+		articlesTitle: string;
+	};
+	/**
+	 * Логотипы клиентов на главной: static/clients/{id}.webp, белый знак на прозрачном фоне.
+	 * name: название для незрячих, w и h: размеры файла, k: поправка размера на глаз. image: логотип из медиатеки админки.
+	 */
+	clients: { id: string; name: string; w: number; h: number; k?: number; image?: Picture }[];
+	/** Строка в подвале под логотипом. */
+	tagline: string;
+	/** Страница списка статей. */
+	articlesPage: { metaTitle: string; metaDescription: string; title: string; lead: string };
+	/** Страница «Контакты»: тексты вокруг телефонов. Описание для поисковиков собирается из телефона и метро. */
+	contactsPage: { metaTitle: string; lead: string; directText: string };
 	about: {
+		metaTitle: string;
+		metaDescription: string;
 		title: string;
 		lead: string;
 		/** Кто мы: первые абзацы страницы. */
@@ -31,11 +67,14 @@ export type Company = {
 		month: { title: string; text: string; facts: string[] };
 		/** shots: лента фото из медиатеки админки; без них страница берёт aboutShots из fleet.ts. */
 		fleet: { title: string; shots?: FleetShot[] };
+		valuesTitle: string;
 		values: { title: string; text: string }[];
+		reviewsTitle: string;
 	};
 	reviews: { name: string; text: string }[];
 	generalFaq: { q: string; a: string }[];
 	vacancies: {
+		metaTitle: string;
 		title: string;
 		lead: string;
 		items: { title: string; text: string; conditions?: string[] }[];
@@ -47,6 +86,8 @@ export type Company = {
 /**
  * На сервере из админки Strapi берутся контакты (phone, email, address, metro, socials), vacancies,
  * stats и advantages (раздел «Главная»), тексты about и reviews (раздел «О компании»).
+ * Оттуда же тексты главной (home), логотипы клиентов (clients), строка в подвале (tagline), тексты страниц «Статьи»
+ * и «Контакты» (articlesPage, contactsPage). Пустое поле в админке значит здешний текст.
  * Здесь их запасная копия и данные для демо: править в админке, не здесь.
  * Фото (директор, культура, автопарк) и закреплённые статьи с обложками на сервере тоже из админки, из её медиатеки
  * (src/lib/server/media.ts). Пока фото в админке нет, сайт показывает здешние: about.ceo.photoAlt,
@@ -87,7 +128,71 @@ export const company: Company = {
 		{ title: 'Персональный менеджер', text: 'За каждым клиентом закреплён свой менеджер.' },
 		{ title: 'Страхование на 15 млн ₽', text: 'На эту сумму застрахована наша ответственность.' }
 	],
+	home: {
+		metaTitle: 'Грузоперевозки по России и СНГ для юридических лиц — Трансофф',
+		metaDescription:
+			'Федеральная транспортная компания Трансофф: грузы компаний по России и СНГ, негабарит и доставка внутри города в Москве и других городах. Еврофуры, машины до 5 и 1,5 тонны, сборные грузы, тралы и разрешения.',
+		hero: {
+			title: ['Грузоперевозки', 'по России', 'и СНГ'],
+			subtitle: 'Федеральная транспортная компания для юридических лиц',
+			tabs: {
+				mezhgorod: 'Габаритные грузы от 500 кг по России и СНГ. Отдельная машина или место в сборном рейсе.',
+				negabarit: 'Техника и оборудование от 20 тонн, которые не помещаются в обычный кузов. Подбираем трал, маршрут и разрешения.',
+				gorod: 'Доставка внутри города для бизнеса, в Москве и других городах России: машины до 1,5 и до 5 тонн, подача к окну погрузки.'
+			},
+			facts: [
+				{ value: '10+', label: 'лет на рынке' },
+				{ value: '1000+', label: 'корпоративных клиентов' },
+				{ value: '99,9%', label: 'доставок в срок' }
+			]
+		},
+		fit: {
+			title: 'Какая машина нужна под ваш груз',
+			text: 'Введите массу и размеры. Покажем подходящий транспорт и подскажем, потребуется ли разрешение на негабарит.'
+		},
+		directions: {
+			title: 'Три направления в одной компании',
+			rows: {
+				mezhgorod: 'Габаритные грузы по России и СНГ',
+				negabarit: 'Техника и оборудование на тралах',
+				gorod: 'Доставка внутри города'
+			}
+		},
+		advantagesTitle: 'Почему выбирают Трансофф',
+		clientsTitle: 'Среди наших клиентов',
+		processTitle: 'От заявки до подачи машины',
+		perksTitle: 'Что вы получаете',
+		articlesTitle: 'Статьи о перевозках'
+	},
+	// Росатом и OZON убраны по просьбе заказчика (2026-12-16), не возвращать без его согласия
+	clients: [
+		{ id: 'gazpromneft', name: 'Газпром нефть', w: 377, h: 180 },
+		{ id: 'severstal', name: 'Северсталь', w: 159, h: 180 },
+		{ id: 'wildberries', name: 'Wildberries', w: 480, h: 131 },
+		{ id: 'askona', name: 'Askona', w: 476, h: 111 },
+		{ id: 'tn', name: 'ТЕХНОНИКОЛЬ', w: 179, h: 180, k: 0.85 },
+		{ id: 'rusprodukt', name: 'Русский продукт', w: 342, h: 180 },
+		{ id: 'arhbum', name: 'АрхБум', w: 295, h: 156 },
+		{ id: 'sintec', name: 'SINTEC Group', w: 180, h: 180, k: 0.8 },
+		{ id: 'polyplastic', name: 'Полипластик', w: 285, h: 180 }
+	],
+	tagline: 'Федеральная транспортная компания для юридических лиц. Перевозки по России и СНГ.',
+	articlesPage: {
+		metaTitle: 'Статьи о грузоперевозках для бизнеса — Трансофф',
+		metaDescription:
+			'Практические материалы для грузоотправителей: документы и ЭТрН, стоимость перевозки, выбор экспедитора, страхование, перевозка отраслевых грузов.',
+		title: 'Статьи о перевозках',
+		lead: 'Практические материалы для тех, кто отправляет грузы: документы, цены, выбор подрядчика и отраслевые особенности.'
+	},
+	contactsPage: {
+		metaTitle: 'Контакты Трансофф — телефоны, почта, адрес офиса',
+		lead: 'Расскажите, что и куда нужно отвезти. Логист подберёт машину, посчитает ставку и останется на связи до выгрузки.',
+		directText: 'Если направление уже понятно, звоните логистам напрямую: так ответят быстрее.'
+	},
 	about: {
+		metaTitle: 'О компании Трансофф — грузоперевозки для юридических лиц',
+		metaDescription:
+			'Трансофф: федеральная транспортная компания для бизнеса. Больше 100 машин, больше 1000 заказов в месяц, перевозки по России и СНГ, головной офис в Москве.',
 		title: 'Федеральная транспортная компания «Трансофф»',
 		lead: 'Трансофф организует автомобильные грузоперевозки по России и странам СНГ. Работаем только с юридическими лицами и ведём перевозку целиком, вплоть до закрывающих документов.',
 		intro: [
@@ -171,6 +276,7 @@ export const company: Company = {
 		fleet: {
 			title: 'Больше 100 машин в собственном автопарке'
 		},
+		valuesTitle: 'На чём держится работа',
 		values: [
 			{
 				title: 'Качество обслуживания',
@@ -192,7 +298,8 @@ export const company: Company = {
 				title: 'Опыт',
 				text: 'За груз в дороге отвечают водители с опытом, а машины обслуживают наши механики.'
 			}
-		]
+		],
+		reviewsTitle: 'Что пишут клиенты'
 	},
 	reviews: [
 		{
@@ -243,6 +350,7 @@ export const company: Company = {
 		}
 	],
 	vacancies: {
+		metaTitle: 'Вакансии в Трансофф — работа в транспортной компании',
 		title: 'Вакансии в Трансофф',
 		lead: 'Темп у нас быстрый: каждый день новые заявки, клиенты, водители и сроки. Задача у всех одна: груз должен приехать к клиенту вовремя и целым. Работа постоянная, расти можно внутри компании.',
 		items: [

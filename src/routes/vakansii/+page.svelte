@@ -14,7 +14,7 @@
 	);
 </script>
 
-<Seo title="Вакансии в Трансофф — работа в транспортной компании" {description} />
+<Seo title={v.metaTitle} {description} />
 
 <PageHero title="Вакансии" lead={v.lead} />
 

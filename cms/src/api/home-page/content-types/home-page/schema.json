@@ -5,12 +5,53 @@
     "singularName": "home-page",
     "pluralName": "home-pages",
     "displayName": "Главная",
-    "description": "Цифры и преимущества на главной (цифры также на странице «О компании»)"
+    "description": "Первый экран, заголовки блоков, цифры, преимущества и логотипы клиентов на главной (цифры также на странице «О компании»)"
   },
   "options": {
     "draftAndPublish": true
   },
   "attributes": {
+    "heroTitle": {
+      "type": "text"
+    },
+    "heroSubtitle": {
+      "type": "string"
+    },
+    "heroMezhgorod": {
+      "type": "text"
+    },
+    "heroNegabarit": {
+      "type": "text"
+    },
+    "heroGorod": {
+      "type": "text"
+    },
+    "heroFacts": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.stat"
+    },
+    "fitTitle": {
+      "type": "string"
+    },
+    "fitText": {
+      "type": "text"
+    },
+    "directionsTitle": {
+      "type": "string"
+    },
+    "directionMezhgorod": {
+      "type": "string"
+    },
+    "directionNegabarit": {
+      "type": "string"
+    },
+    "directionGorod": {
+      "type": "string"
+    },
+    "advantagesTitle": {
+      "type": "string"
+    },
     "stats": {
       "type": "component",
       "repeatable": true,
@@ -20,6 +61,31 @@
       "type": "component",
       "repeatable": true,
       "component": "shared.point"
+    },
+    "clientsTitle": {
+      "type": "string"
+    },
+    "clientLogos": {
+      "type": "media",
+      "multiple": true,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "processTitle": {
+      "type": "string"
+    },
+    "perksTitle": {
+      "type": "string"
+    },
+    "articlesTitle": {
+      "type": "string"
+    },
+    "metaTitle": {
+      "type": "string"
+    },
+    "metaDescription": {
+      "type": "text"
     }
   }
 }

@@ -1,5 +1,5 @@
 import { articles as bundled, type ArticleEntry } from '#lib/content/site.ts';
-import { cached, cmsGet } from './cms.ts';
+import { cached, cmsGet, textToHtml } from './cms.ts';
 
 /**
  * Статьи для страниц сайта: на сервере из админки (раздел «Статья»), без CMS_URL из articles.json.
@@ -57,17 +57,6 @@ function toEntry(a: CmsArticle): ArticleEntry {
 		related: (a.related ?? []).map((r) => r.slug),
 		html
 	};
-}
-
-/** Текст, набранный в админке без HTML, разбивается на абзацы по пустым строкам. */
-function textToHtml(body: string): string {
-	const text = body.trim();
-	if (text.startsWith('<')) return text;
-	const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-	return text
-		.split(/\n\s*\n/)
-		.map((p) => `<p>${escape(p.trim()).replace(/\n/g, '<br>')}</p>`)
-		.join('');
 }
 
 /** Оглавление из подзаголовков h2. Подзаголовку без id даётся section-N, чтобы на него вела ссылка. */

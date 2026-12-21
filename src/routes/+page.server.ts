@@ -12,10 +12,12 @@ function block<T extends Section['type']>(sections: Section[], name: string, typ
 }
 
 export const load: PageServerLoad = async () => {
-	const [{ stats, advantages }, mezhgorod, articles] = await Promise.all([getHome(), getDivision('mezhgorod'), getArticles()]);
+	const [{ stats, advantages, home, clients }, mezhgorod, articles] = await Promise.all([getHome(), getDivision('mezhgorod'), getArticles()]);
 	return {
+		home,
 		stats,
 		advantages,
+		clients,
 		steps: block(mezhgorod.sections, 'start', 'steps').items,
 		perks: block(mezhgorod.sections, 'perks', 'list').items,
 		articles: articles.slice(0, 3).map(({ slug, title, category, dateLabel, date, lead }) => ({

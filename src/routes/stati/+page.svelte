@@ -14,15 +14,9 @@
 	);
 </script>
 
-<Seo
-	title="Статьи о грузоперевозках для бизнеса — Трансофф"
-	description="Практические материалы для грузоотправителей: документы и ЭТрН, стоимость перевозки, выбор экспедитора, страхование, перевозка отраслевых грузов."
-/>
+<Seo title={data.page.metaTitle} description={data.page.metaDescription} />
 
-<PageHero
-	title="Статьи о перевозках"
-	lead="Практические материалы для тех, кто отправляет грузы: документы, цены, выбор подрядчика и отраслевые особенности."
-/>
+<PageHero title={data.page.title} lead={data.page.lead} />
 
 <section class="list">
 	<div class="wrap">

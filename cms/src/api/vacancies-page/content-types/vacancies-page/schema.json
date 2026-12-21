@@ -6,6 +6,7 @@
   "attributes": {
     "lead": { "type": "text", "required": true },
     "items": { "type": "component", "repeatable": true, "component": "vacancies.item" },
-    "contact": { "type": "string" }
+    "contact": { "type": "string" },
+    "metaTitle": { "type": "string" }
   }
 }

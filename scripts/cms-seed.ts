@@ -1,11 +1,12 @@
 /**
  * Выгружает тексты сайта из src/lib/content в cms/seed/content.json, из которого
- * cms/scripts/import-content.js заполняет пустые разделы админки. В ключе media список фото сайта
+ * cms/scripts/import-content.js заполняет пустые разделы админки и новые поля уже заполненных. В ключе media список фото сайта
  * (пути в static/, подписи, точки фокуса): тот же скрипт кладёт их в медиатеку.
  * Запуск из корня репозитория:
  *   npx esbuild scripts/cms-seed.ts --bundle --platform=node --format=esm --log-level=error | node --input-type=module > cms/seed/content.json
  */
 import { company } from '#lib/content/company.ts';
+import { policy } from '#lib/content/policy.ts';
 import { divisions } from '#lib/content/divisions.ts';
 import { services } from '#lib/content/services.ts';
 import { DIVISION_BLOCKS } from '#lib/content/division-blocks.ts';
@@ -81,6 +82,7 @@ function divisionPage(id: DivisionId) {
 }
 
 const about = company.about;
+const home = company.home;
 
 /** «65% 30%» из кода в точку фокуса медиатеки. */
 function focalPoint(focus: string | undefined) {
@@ -99,22 +101,53 @@ const seed = {
 		address: company.address,
 		metro: company.metro,
 		socials: company.socials.map(({ label, href }) => ({ label, href })),
+		footerText: company.tagline,
 		divisions: divisions.map((d) => ({
 			division: DIVISIONS[d.id],
 			phone: d.phone ?? null,
 			email: d.email ?? null,
 			messengers: (d.messengers ?? []).map(({ label, href }) => ({ label, href }))
-		}))
+		})),
+		lead: company.contactsPage.lead,
+		directText: company.contactsPage.directText,
+		metaTitle: company.contactsPage.metaTitle
 	},
 	vacancies: {
 		lead: company.vacancies.lead,
 		items: company.vacancies.items.map(({ title, text }) => ({ title, text })),
-		contact: company.vacancies.contact ?? null
+		contact: company.vacancies.contact ?? null,
+		metaTitle: company.vacancies.metaTitle
 	},
 	home: {
+		heroTitle: home.hero.title.join('\n'),
+		heroSubtitle: home.hero.subtitle,
+		heroMezhgorod: home.hero.tabs.mezhgorod,
+		heroNegabarit: home.hero.tabs.negabarit,
+		heroGorod: home.hero.tabs.gorod,
+		heroFacts: home.hero.facts.map(({ value, label }) => ({ value, label })),
+		fitTitle: home.fit.title,
+		fitText: home.fit.text,
+		directionsTitle: home.directions.title,
+		directionMezhgorod: home.directions.rows.mezhgorod,
+		directionNegabarit: home.directions.rows.negabarit,
+		directionGorod: home.directions.rows.gorod,
+		advantagesTitle: home.advantagesTitle,
 		stats: company.stats.map(({ value, label }) => ({ value, label })),
-		advantages: company.advantages.map(({ title, text }) => ({ title, text }))
+		advantages: company.advantages.map(({ title, text }) => ({ title, text })),
+		clientsTitle: home.clientsTitle,
+		processTitle: home.processTitle,
+		perksTitle: home.perksTitle,
+		articlesTitle: home.articlesTitle,
+		metaTitle: home.metaTitle,
+		metaDescription: home.metaDescription
 	},
+	articlesPage: {
+		title: company.articlesPage.title,
+		lead: company.articlesPage.lead,
+		metaTitle: company.articlesPage.metaTitle,
+		metaDescription: company.articlesPage.metaDescription
+	},
+	policyPage: { title: policy.title, body: policy.body, metaTitle: policy.metaTitle },
 	about: {
 		lead: about.lead,
 		title: about.title,
@@ -132,8 +165,12 @@ const seed = {
 		monthText: about.month.text,
 		monthFacts: about.month.facts.join('\n'),
 		fleetTitle: about.fleet.title,
+		valuesTitle: about.valuesTitle,
 		values: about.values.map(({ title, text }) => ({ title, text })),
-		reviews: company.reviews.map(({ name, text }) => ({ name, text }))
+		reviewsTitle: about.reviewsTitle,
+		reviews: company.reviews.map(({ name, text }) => ({ name, text })),
+		metaTitle: about.metaTitle,
+		metaDescription: about.metaDescription
 	},
 	mezhgorod: divisionPage('mezhgorod'),
 	negabarit: divisionPage('negabarit'),
@@ -155,6 +192,8 @@ const seed = {
 	})),
 	// фото: file это путь на сайте (папка static/), берётся самый крупный размер, остальные нарежет Strapi
 	media: {
+		// логотипы клиентов: название компании уходит в описание файла
+		home: { clientLogos: company.clients.map(({ id, name }) => ({ file: `/clients/${id}.webp`, alt: name })) },
 		about: {
 			ceoPhoto: { file: '/team/anton-shaulov-krug-400.webp', alt: about.ceo.photoAlt },
 			culturePhotos: about.culture.items.map(({ photo, alt, focus }) => ({
