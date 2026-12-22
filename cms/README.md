@@ -16,24 +16,28 @@ docker compose up -d --build
 
 ### Вход из браузера по HTTPS
 
-Сотрудникам туннель не нужен: админка открывается по адресу `https://admin.transoff.ru/admin`. Перед ней стоит веб-сервер Caddy (сервис `proxy` в `docker-compose.yml`, настройка в `proxy/Caddyfile`). Он занимает только порт 443, сам получает и продлевает сертификат Let's Encrypt. Порт 80 остаётся у сайта.
+Сотрудникам туннель не нужен: админка открывается по адресу `https://test.transoff.ru/admin`, сайт рядом на `https://test.transoff.ru`. Перед ними стоит веб-сервер Caddy (сервис `proxy` в `docker-compose.yml`, настройка в `proxy/Caddyfile`). Он занимает только порт 443, сам получает и продлевает сертификат Let's Encrypt, адреса админки передаёт в Strapi, остальные сайту. Порт 80 остаётся у сайта.
 
 Что нужно до включения:
 
-1. A-запись `admin.transoff.ru` на адрес сервера. Проверка: `nslookup admin.transoff.ru` показывает адрес сервера.
-2. Порт 443 свободен и открыт (`sudo ufw allow 443/tcp`, если `sudo ufw status` его не показывает).
+1. A-запись домена на адрес сервера. Проверка: `nslookup test.transoff.ru` показывает адрес сервера.
+2. Порт 443 свободен и открыт (`docker ps`, `sudo ufw status`).
 
 Включение, из корня репозитория:
 
 ```sh
-# в .env: COMPOSE_PROFILES=cms,https и ADMIN_DOMAIN=admin.transoff.ru
+# в .env: COMPOSE_PROFILES=cms,https и HTTPS_DOMAINS=test.transoff.ru
 docker compose up -d --build
 docker compose logs proxy        # ждём строку certificate obtained successfully
 ```
 
-Сертификат выдаётся за минуту. Если записи в DNS ещё нет, Caddy будет повторять попытки сам, сайт и туннель при этом работают как раньше. Часто перезапускать `proxy` с неготовой записью не стоит: у Let's Encrypt лимит на неудачные проверки (пять в час на домен).
+Новый домен добавляется через запятую, когда его запись уже есть в DNS: `HTTPS_DOMAINS=test.transoff.ru, admin.transoff.ru`, затем `docker compose up -d proxy`. Домен, который начинается с `admin.`, показывает только админку. С неготовой записью `proxy` часто не перезапускайте: у Let's Encrypt лимит на неудачные проверки (пять в час на домен).
 
-Сотрудникам давайте ссылку целиком, с `https://`. По `http://admin.transoff.ru` откроется обычный сайт: порт 80 принадлежит ему.
+После правки `proxy/Caddyfile` нужен `docker compose restart proxy`: сам Caddy файл не перечитывает.
+
+Наружу открыты только адреса, которые нужны админке (список `@admin` в `proxy/Caddyfile`). Открытый API Strapi (`/api`) и подключение `/mcp` снаружи недоступны. Если после обновления Strapi раздел админки не грузится, сверьте список с адресами, на которые браузер получает 404.
+
+Сотрудникам давайте ссылку целиком, с `https://`: по `http://` откроется обычный сайт с ошибкой 404, порт 80 принадлежит ему.
 
 Каждому сотруднику заведите свою учётную запись: Settings → Users → Invite new user, роль Editor. Туннель на 1337 остаётся запасным входом.
 

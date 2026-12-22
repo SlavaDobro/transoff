@@ -1,12 +1,19 @@
-# Вход в админку из браузера по HTTPS: https://<ADMIN_DOMAIN>/admin.
-# Домен задаётся в .env в корне (ADMIN_DOMAIN), сервис включается профилем https.
-# Сертификат Let's Encrypt Caddy получает и продлевает сам, хранит в томе proxy-data.
+# HTTPS для сайта и админки на одном порту 443.
+# Домены задаются в .env в корне (HTTPS_DOMAINS, через запятую), сервис включается профилем https.
+#   https://<домен>/         сайт
+#   https://<домен>/admin    админка
+#   https://admin.<домен>/   только админка, адрес без /admin ведёт на вход
+# Сертификаты Let's Encrypt Caddy получает и продлевает сам, хранит в томе proxy-data.
 {
 	# порт 80 на сервере занят сайтом, перенаправлять с http на https здесь нечем
 	auto_https disable_redirects
+	servers {
+		# HTTP/3 идёт по UDP, а наружу открыт только TCP
+		protocols h1 h2
+	}
 }
 
-{$ADMIN_DOMAIN} {
+{$HTTPS_DOMAINS} {
 	tls {
 		issuer acme {
 			# владение доменом подтверждается по порту 443 (TLS-ALPN): порт 80 отдан сайту
@@ -16,14 +23,23 @@
 
 	encode zstd gzip
 
-	# заголовок Strict-Transport-Security ставит сама админка, когда видит HTTPS
-	header {
+	@adminHost header_regexp Host ^admin\.
+	handle @adminHost {
+		redir / /admin
 		# админке нечего делать в поиске
-		X-Robots-Tag "noindex, nofollow"
+		header X-Robots-Tag "noindex, nofollow"
+		reverse_proxy cms:1337
 	}
 
-	# адрес без /admin ведёт сразу на вход
-	redir / /admin
+	# Адреса, которые нужны админке. Список закрытый: /api у сайта свой (форма заявки),
+	# а открытый API Strapi и подключение /mcp наружу не выставляем.
+	@admin path /admin /admin/* /content-manager/* /content-type-builder/* /upload /upload/* /uploads/* /i18n/* /users-permissions/* /content-releases/* /review-workflows/* /email/*
+	handle @admin {
+		header X-Robots-Tag "noindex, nofollow"
+		reverse_proxy cms:1337
+	}
 
-	reverse_proxy cms:1337
+	handle {
+		reverse_proxy web:3000
+	}
 }

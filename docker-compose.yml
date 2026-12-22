@@ -43,15 +43,15 @@ services:
     volumes:
       - cms-db:/var/lib/postgresql/data
 
-  # Вход в админку из браузера по HTTPS: https://ADMIN_DOMAIN/admin (на сервере admin.transoff.ru).
-  # Включается вторым профилем в .env: COMPOSE_PROFILES=cms,https и ADMIN_DOMAIN=<домен>.
+  # HTTPS для сайта и админки: https://<домен>/ и https://<домен>/admin.
+  # Включается вторым профилем в .env: COMPOSE_PROFILES=cms,https и HTTPS_DOMAINS=<домены через запятую>.
   # Занимает только порт 443, порт 80 остаётся у сайта. Настройка в proxy/Caddyfile.
   proxy:
     profiles: [https]
     image: caddy:2-alpine
     restart: unless-stopped
     environment:
-      ADMIN_DOMAIN: ${ADMIN_DOMAIN:-admin.localhost}
+      HTTPS_DOMAINS: ${HTTPS_DOMAINS:-localhost}
     ports:
       - "443:443"
     volumes:
