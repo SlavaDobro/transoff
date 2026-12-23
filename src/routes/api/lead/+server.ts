@@ -1,12 +1,15 @@
 import { json } from '@sveltejs/kit';
 import { appendFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { saveLead } from '#lib/server/leads.ts';
+import { UTM_KEYS } from '#lib/utm.ts';
 import type { RequestHandler } from './$types';
 
 /*
   Приём заявок с формы. Куда отправлять, задаётся переменными окружения:
     TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID — сообщение в Telegram;
-    LEAD_WEBHOOK_URL — POST с JSON в CRM или другой сервис.
+    LEAD_WEBHOOK_URL — POST с JSON в CRM или другой сервис;
+    CMS_URL — раздел «Заявка» в админке Strapi.
   Каждая заявка дополнительно пишется в файл LEADS_FILE (по умолчанию data/leads.jsonl),
   чтобы ничего не потерялось, если внешний сервис недоступен.
 */
@@ -45,6 +48,13 @@ export const POST: RequestHandler = async ({ request }) => {
 		phone: clean(body.phone, 40),
 		contact: CONTACT[clean(body.contact, 20)] ? clean(body.contact, 20) : 'call',
 		page: clean(body.page, 200),
+		utm_source: clean(body.utm_source),
+		utm_medium: clean(body.utm_medium),
+		utm_campaign: clean(body.utm_campaign),
+		utm_content: clean(body.utm_content),
+		utm_term: clean(body.utm_term),
+		// номер сессии Calltouch: пусто, пока на сайте нет счётчика
+		session_id: clean(body.session_id, 100),
 		at: new Date().toISOString()
 	};
 
@@ -74,10 +84,15 @@ export const POST: RequestHandler = async ({ request }) => {
 		lead.company && `Компания: ${lead.company}`,
 		`Телефон: ${lead.phone}`,
 		`Ответить: ${CONTACT[lead.contact]}`,
-		`Страница: ${lead.page}`
+		`Страница: ${lead.page}`,
+		...UTM_KEYS.map((key) => lead[key] && `${key}: ${lead[key]}`),
+		lead.session_id && `Сессия Calltouch: ${lead.session_id}`
 	]
 		.filter(Boolean)
 		.join('\n');
+
+	// ответа админки посетитель не ждёт: копия уже в файле
+	const inCms = saveLead(lead);
 
 	const deliveries: Promise<Response>[] = [];
 	const { TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, LEAD_WEBHOOK_URL } = process.env;
@@ -107,7 +122,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		else if (!r.value.ok) console.error('Заявка не доставлена, статус', r.value.status);
 	}
 
-	if (!delivered && !stored) {
+	if (!delivered && !stored && !(await inCms)) {
 		return json({ ok: false, error: 'Не удалось сохранить заявку' }, { status: 500 });
 	}
 	return json({ ok: true });

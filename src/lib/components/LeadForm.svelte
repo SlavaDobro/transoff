@@ -13,6 +13,7 @@
 	import { tel } from '#lib/format.ts';
 	import type { Nav } from '#lib/content/site.ts';
 	import { draft } from '#lib/lead.svelte.ts';
+	import { readUtm } from '#lib/utm.ts';
 	import type { DivisionId } from '#lib/content/types.ts';
 
 	const nav = $derived(page.data.nav as Nav);
@@ -204,7 +205,8 @@
 					contact: full ? contact : 'call',
 					consent,
 					website,
-					page: route(page.url.pathname)
+					page: route(page.url.pathname),
+					...readUtm()
 				})
 			});
 			if (!response.ok) throw new Error(String(response.status));

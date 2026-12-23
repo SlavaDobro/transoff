@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { url } from '#lib/url.ts';
+	import { rememberUtm } from '#lib/utm.ts';
 	import '../app.css';
 	import Header from '#lib/components/Header.svelte';
 	import Footer from '#lib/components/Footer.svelte';
@@ -8,6 +10,9 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// метки есть только в адресе входа, форма отправляется позже и с другой страницы
+	onMount(() => rememberUtm(location.search));
 </script>
 
 <svelte:head>

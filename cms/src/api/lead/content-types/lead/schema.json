@@ -1,0 +1,93 @@
+{
+  "kind": "collectionType",
+  "collectionName": "leads",
+  "info": {
+    "singularName": "lead",
+    "pluralName": "leads",
+    "displayName": "Заявка",
+    "description": "Заявки с формы на сайте. Их создаёт сам сайт."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "at": {
+      "type": "datetime"
+    },
+    "kind": {
+      "type": "enumeration",
+      "enum": [
+        "Быстрый расчёт",
+        "Подробная заявка"
+      ]
+    },
+    "phone": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "contact": {
+      "type": "enumeration",
+      "enum": [
+        "Звонок",
+        "WhatsApp",
+        "Telegram",
+        "MAX"
+      ]
+    },
+    "company": {
+      "type": "text"
+    },
+    "division": {
+      "type": "enumeration",
+      "enum": [
+        "Межгород",
+        "Негабарит",
+        "Город"
+      ]
+    },
+    "from": {
+      "type": "text"
+    },
+    "to": {
+      "type": "text"
+    },
+    "cargo": {
+      "type": "text"
+    },
+    "mass": {
+      "type": "string"
+    },
+    "dims": {
+      "type": "string"
+    },
+    "date": {
+      "type": "date"
+    },
+    "details": {
+      "type": "text"
+    },
+    "page": {
+      "type": "string"
+    },
+    "utm_source": {
+      "type": "text"
+    },
+    "utm_medium": {
+      "type": "text"
+    },
+    "utm_campaign": {
+      "type": "text"
+    },
+    "utm_content": {
+      "type": "text"
+    },
+    "utm_term": {
+      "type": "text"
+    },
+    "session_id": {
+      "type": "string"
+    }
+  }
+}

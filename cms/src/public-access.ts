@@ -1,7 +1,7 @@
 import type { Core } from '@strapi/strapi';
 
 // Что сайт может читать без ключа: опубликованные статьи, услуги, страницы направлений, главная, «О компании», контакты, вакансии, страница списка статей и политика. Права выдаются роли Public при запуске,
-// если их ещё нет. Убрать доступ можно в админке: Настройки → Users & Permissions → Роли → Public.
+// если их ещё нет. Заявки сайт может только добавлять (create), прочитать их без входа нельзя. Убрать доступ можно в админке: Настройки → Users & Permissions → Роли → Public.
 const PUBLIC_ACTIONS = [
   'api::article.article.find',
   'api::article.article.findOne',
@@ -15,6 +15,7 @@ const PUBLIC_ACTIONS = [
   'api::gorod-page.gorod-page.find',
   'api::articles-page.articles-page.find',
   'api::policy-page.policy-page.find',
+  'api::lead.lead.create',
 ];
 
 export async function grantPublicRead(strapi: Core.Strapi) {
