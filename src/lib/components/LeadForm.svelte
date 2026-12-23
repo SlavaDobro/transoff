@@ -14,6 +14,7 @@
 	import type { Nav } from '#lib/content/site.ts';
 	import { draft } from '#lib/lead.svelte.ts';
 	import { readUtm } from '#lib/utm.ts';
+	import { formatPhone, phoneError } from '#lib/phone.ts';
 	import type { DivisionId } from '#lib/content/types.ts';
 
 	const nav = $derived(page.data.nav as Nav);
@@ -128,21 +129,13 @@
 		const next: Record<string, string> = {};
 		if (!from.trim()) next.from = 'Укажите город или адрес погрузки';
 		if (!to.trim()) next.to = 'Укажите город или адрес выгрузки';
-		const digits = phone.replace(/\D/g, '');
-		if (digits.length < 10) next.phone = 'Введите номер целиком, вместе с кодом: +7 (900) 000-00-00';
+		const wrongPhone = phoneError(phone);
+		if (wrongPhone) next.phone = wrongPhone;
 		if (!consent) next.consent = 'Отметьте согласие, без него мы не можем принять заявку';
 		return next;
 	}
 
 	const errors = $derived(tried ? validate() : {});
-
-	/** Приводим российский номер к виду +7 (900) 000-00-00, остальные оставляем как есть. */
-	function formatPhone() {
-		let d = phone.replace(/\D/g, '');
-		if (d.length === 11 && (d[0] === '8' || d[0] === '7')) d = d.slice(1);
-		else if (d.length !== 10) return;
-		phone = `+7 (${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6, 8)}-${d.slice(8)}`;
-	}
 
 	function swap() {
 		[from, to] = [to, from];
@@ -205,6 +198,8 @@
 					contact: full ? contact : 'call',
 					consent,
 					website,
+					// сколько страница открыта: бот отправляет форму сразу
+					took: Math.round(performance.now()),
 					page: route(page.url.pathname),
 					...readUtm()
 				})
@@ -241,7 +236,7 @@
 			autocomplete="tel"
 			placeholder="+7 (900) 000-00-00"
 			bind:value={phone}
-			onblur={formatPhone}
+			onblur={() => (phone = formatPhone(phone))}
 			aria-invalid={!!errors.phone}
 			aria-describedby={errors.phone ? 'lead-phone-error' : undefined}
 		/>
@@ -709,8 +704,9 @@
 			column-gap: 1rem;
 		}
 
-		/* кнопка встаёт вровень с полем, под подписью */
+		/* кнопка встаёт вровень с полем, под подписью, и не тянется за текстом ошибки */
 		.send-row .btn {
+			align-self: start;
 			margin-top: 1.65rem;
 		}
 	}

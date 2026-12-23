@@ -1,7 +1,9 @@
 import { json } from '@sveltejs/kit';
 import { appendFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { phoneError } from '#lib/phone.ts';
 import { saveLead } from '#lib/server/leads.ts';
+import { spamReasons } from '#lib/server/spam.ts';
 import { UTM_KEYS } from '#lib/utm.ts';
 import type { RequestHandler } from './$types';
 
@@ -12,6 +14,7 @@ import type { RequestHandler } from './$types';
     CMS_URL — раздел «Заявка» в админке Strapi.
   Каждая заявка дополнительно пишется в файл LEADS_FILE (по умолчанию data/leads.jsonl),
   чтобы ничего не потерялось, если внешний сервис недоступен.
+  Заявка, похожая на спам, остаётся в файле и в админке с пометкой, а в CRM и Telegram не уходит.
 */
 
 const SIGN: Record<string, string> = { mezhgorod: 'Межгород', negabarit: 'Негабарит', gorod: 'Город' };
@@ -58,15 +61,18 @@ export const POST: RequestHandler = async ({ request }) => {
 		at: new Date().toISOString()
 	};
 
-	if (!lead.from || !lead.to || lead.phone.replace(/\D/g, '').length < 10 || body.consent !== true) {
+	if (!lead.from || !lead.to || phoneError(lead.phone) || body.consent !== true) {
 		return json({ ok: false, error: 'Заполните маршрут, телефон и согласие' }, { status: 422 });
 	}
+
+	const reasons = spamReasons(lead, body.took);
+	if (reasons.length) console.info(`Подозрительная заявка от ${lead.at}, в CRM не отправлена: ${reasons.join(', ')}`);
 
 	const file = process.env.LEADS_FILE ?? 'data/leads.jsonl';
 	let stored = false;
 	try {
 		await mkdir(path.dirname(file), { recursive: true });
-		await appendFile(file, JSON.stringify(lead) + '\n', 'utf8');
+		await appendFile(file, JSON.stringify(reasons.length ? { ...lead, suspicious: reasons } : lead) + '\n', 'utf8');
 		stored = true;
 	} catch (error) {
 		console.error('Не удалось записать заявку в файл', error);
@@ -92,11 +98,11 @@ export const POST: RequestHandler = async ({ request }) => {
 		.join('\n');
 
 	// ответа админки посетитель не ждёт: копия уже в файле
-	const inCms = saveLead(lead);
+	const inCms = saveLead(lead, reasons);
 
 	const deliveries: Promise<Response>[] = [];
 	const { TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, LEAD_WEBHOOK_URL } = process.env;
-	if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
+	if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID && !reasons.length) {
 		deliveries.push(
 			fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
 				method: 'POST',
@@ -105,7 +111,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			})
 		);
 	}
-	if (LEAD_WEBHOOK_URL) {
+	if (LEAD_WEBHOOK_URL && !reasons.length) {
 		deliveries.push(
 			fetch(LEAD_WEBHOOK_URL, {
 				method: 'POST',

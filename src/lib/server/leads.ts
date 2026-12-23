@@ -28,7 +28,7 @@ async function post(base: string, data: Record<string, string | null>) {
 }
 
 /** true, если заявка уже в админке. Ошибку не бросает. */
-export async function saveLead(lead: Record<string, string>): Promise<boolean> {
+export async function saveLead(lead: Record<string, string>, reasons: string[] = []): Promise<boolean> {
 	const base = cmsUrl();
 	if (!base) return false;
 	const data: Record<string, string | null> = {
@@ -36,7 +36,9 @@ export async function saveLead(lead: Record<string, string>): Promise<boolean> {
 		kind: lead.kind === 'quick' ? 'Быстрый расчёт' : 'Подробная заявка',
 		division: DIVISIONS[lead.division] ?? null,
 		contact: CONTACTS[lead.contact] ?? null,
-		date: lead.date ? realDate(lead.date) : null
+		date: lead.date ? realDate(lead.date) : null,
+		verdict: reasons.length ? 'Подозрительная' : 'Обычная',
+		reasons: reasons.join(', ')
 	};
 	const attempt = async (n: number): Promise<boolean> => {
 		try {

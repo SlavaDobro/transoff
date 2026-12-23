@@ -21,6 +21,16 @@
         "Подробная заявка"
       ]
     },
+    "verdict": {
+      "type": "enumeration",
+      "enum": [
+        "Обычная",
+        "Подозрительная"
+      ]
+    },
+    "reasons": {
+      "type": "text"
+    },
     "phone": {
       "type": "string"
     },

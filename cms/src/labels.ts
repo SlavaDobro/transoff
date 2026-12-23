@@ -33,6 +33,8 @@ const CONTENT_TYPES: Record<string, Labels> = {
   'api::lead.lead': {
     at: ['Когда пришла'],
     kind: ['Вид заявки'],
+    verdict: ['Проверка на спам', 'Подозрительная заявка не уходит в CRM. Если это клиент, перенесите её в CRM вручную.'],
+    reasons: ['Почему подозрительная'],
     phone: ['Телефон'],
     name: ['Имя'],
     contact: ['Как ответить'],
@@ -261,7 +263,7 @@ const COMPONENTS: Record<string, Labels> = {
 };
 
 // Вид списков: какие колонки и в каком порядке. Ставится один раз, пока список такой, каким его делает Strapi после установки.
-const LISTS: Record<string, { untouched: string; mainField: string; sortBy: string; order: 'ASC' | 'DESC'; list: string[] }> = {
+const LISTS: Record<string, { untouched: string | string[]; mainField: string; sortBy: string; order: 'ASC' | 'DESC'; list: string[] }> = {
   'api::article.article': {
     untouched: 'id,title,slug,category',
     mainField: 'title',
@@ -270,11 +272,12 @@ const LISTS: Record<string, { untouched: string; mainField: string; sortBy: stri
     list: ['title', 'category', 'date', 'updatedAt'],
   },
   'api::lead.lead': {
-    untouched: 'id,at,kind,phone',
+    // второй вариант: список, который ставился до проверки на спам
+    untouched: ['id,at,kind,verdict', 'at,phone,name,from,to,division,kind'],
     mainField: 'phone',
     sortBy: 'at',
     order: 'DESC',
-    list: ['at', 'phone', 'name', 'from', 'to', 'division', 'kind'],
+    list: ['at', 'verdict', 'phone', 'name', 'from', 'to', 'division', 'kind'],
   },
   'api::service.service': {
     untouched: 'id,navTitle,division,slug',
@@ -350,7 +353,7 @@ export async function setRussianLabels(strapi: Core.Strapi) {
     let changed = apply(config, labels, fresh);
     if (placeNewFields(config, Object.keys(contentType.attributes), fresh)) changed = true;
     const view = LISTS[uid];
-    if (view && String(config.layouts?.list) === view.untouched) {
+    if (view && [view.untouched].flat().includes(String(config.layouts?.list))) {
       config.settings = { ...config.settings, mainField: view.mainField, defaultSortBy: view.sortBy, defaultSortOrder: view.order };
       config.layouts = { ...config.layouts, list: view.list };
       changed = true;
