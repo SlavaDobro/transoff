@@ -22,7 +22,7 @@
 ## Боевой сервер
 
 - Сайт на сервере заказчика запускается в Docker: `docker compose up -d --build` в папке `~/transoff`. Настройки в `~/transoff/.env` (шаблон `.env.example`): `ORIGIN`, `HTTP_PORT=80`, позже `LEAD_WEBHOOK_URL` для CRM.
-- Обновление сервера: `cd ~/transoff && git pull && docker compose up -d --build`. Само по пушу сервер не обновляется.
+- Обновление сервера: `cd ~/transoff && git pull && docker compose up -d --build`. Само по пушу сервер не обновляется. Перед обновлением прочитай памятку `handoff/server-CLAUDE.md` и посмотри на сервере `git status --short`: порядок может отличаться.
 - Код на сервер идёт только из `github.com/SlavaDobro/transoff`. Адрес сервера и доступы в репозиторий не пиши, он открытый.
 - Пароль sudo сервера не вводи. Команды с `sudo` пользователь запускает сам.
 - Сервер рабочий, не демо. Перед каждым обновлением резервная копия базы админки: `docker compose exec -T cmsdb pg_dump -U strapi strapi | gzip > ~/backups/cms-$(date +%F-%H%M).sql.gz`. Команды пользователю давать по шагам: копия, обновление, проверка.

@@ -1,8 +1,9 @@
 /*
   Яндекс Метрика. Счётчик работает только на transoff.ru и его поддоменах: демо на GitHub Pages,
   разработка и заход по IP в статистику не попадают.
-  Страницы переключаются без перезагрузки, поэтому автоматический просмотр выключен (defer)
-  и каждый просмотр отправляется отсюда, как советует Яндекс для таких сайтов.
+  Первый просмотр Метрика отправляет сама при запуске. Дальше страницы переключаются без перезагрузки,
+  и просмотр после каждого перехода отправляется отсюда. Параметр defer из справки Яндекса не помогает:
+  проверено 31.12.2026, первый просмотр с ним всё равно уходит, и вместе с нашим считался дважды.
   Поля с данными человека закрыты от записи Вебвизора классами ym-disable-keys и ym-hide-content:
   новое такое поле помечай так же.
 */
@@ -29,7 +30,6 @@ function start() {
 	script.src = `https://mc.yandex.ru/metrika/tag.js?id=${METRIKA_ID}`;
 	document.head.append(script);
 	window.ym(METRIKA_ID, 'init', {
-		defer: true,
 		ssr: true,
 		webvisor: true,
 		clickmap: true,
@@ -39,13 +39,13 @@ function start() {
 	});
 }
 
-/** Просмотр страницы. Вызывается после входа на сайт и после каждого перехода. */
+/** Вызывается после входа на сайт (запускает счётчик) и после каждого перехода (отправляет просмотр). */
 export function trackPage() {
 	if (__DEMO__ || !/(^|\.)transoff\.ru$/.test(location.hostname)) return;
 	const url = location.origin + location.pathname + location.search;
 	// переход к якорю на той же странице просмотром не считаем
 	if (url === last) return;
 	if (!window.ym) start();
-	window.ym?.(METRIKA_ID, 'hit', location.href, { title: document.title, referer: last || document.referrer });
+	else window.ym(METRIKA_ID, 'hit', location.href, { title: document.title, referer: last });
 	last = url;
 }
