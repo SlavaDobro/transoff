@@ -443,7 +443,8 @@
 		z-index: 30;
 		left: 0.75rem;
 		right: 0.75rem;
-		bottom: calc(0.75rem + env(safe-area-inset-bottom));
+		/* выше уведомления о cookie, пока оно открыто */
+		bottom: calc(0.75rem + env(safe-area-inset-bottom) + var(--cookie-h, 0px));
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
@@ -470,11 +471,13 @@
 		transition:
 			opacity 250ms var(--ease-out),
 			translate 250ms var(--ease-out),
+			bottom var(--drop, 0s) var(--ease-out),
 			visibility 0s;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
 		.peek {
+			--drop: 250ms;
 			translate: 0 0.75rem;
 		}
 

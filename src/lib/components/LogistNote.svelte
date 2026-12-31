@@ -42,9 +42,9 @@
 				</select>
 			</span>
 			по маршруту
-			<input class="blank" type="text" autocomplete="off" aria-label="Откуда" placeholder="откуда" size="7" bind:value={from} />
+			<input class="blank ym-disable-keys" type="text" autocomplete="off" aria-label="Откуда" placeholder="откуда" size="7" bind:value={from} />
 			<span class="arrow" aria-hidden="true">→</span>
-			<input class="blank" type="text" autocomplete="off" aria-label="Куда" placeholder="куда" size="5" bind:value={to} />
+			<input class="blank ym-disable-keys" type="text" autocomplete="off" aria-label="Куда" placeholder="куда" size="5" bind:value={to} />
 		</form>
 
 		<div class="foot">

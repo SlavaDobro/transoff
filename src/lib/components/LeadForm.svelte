@@ -228,7 +228,7 @@
 		<label class="lbl" for="lead-phone">Телефон</label>
 		<input
 			id="lead-phone"
-			class="field nums"
+			class="field nums ym-disable-keys"
 			type="tel"
 			name="phone"
 			required
@@ -278,7 +278,7 @@
 		{#if status === 'sent'}
 			<div class="done">
 				<h3 class="display h-block" tabindex="-1" bind:this={doneTitle}>Заявка у логиста</h3>
-				<p class="ticket">
+				<p class="ticket ym-hide-content">
 					<span class="t-from">{from}</span>
 					<span class="t-line" aria-hidden="true"></span>
 					<span class="visually-hidden">—</span>
@@ -286,7 +286,7 @@
 				</p>
 				<p>
 					Логист посчитает ставку и {contact === 'call' ? 'перезвонит' : `напишет в ${contactLabel}`} на номер
-					<span class="nums nowrap">{phone}</span>. Если удобнее не ждать, позвоните сами:
+					<span class="nums nowrap ym-hide-content">{phone}</span>. Если удобнее не ждать, позвоните сами:
 					<a class="link nums nowrap" href={company.phoneHref}>{company.phone}</a>.
 				</p>
 				<button class="btn btn-ghost" type="button" onclick={again}>Отправить ещё одну</button>
@@ -328,7 +328,7 @@
 							<span class="mark" aria-hidden="true"></span>
 							<input
 								id="lead-from"
-								class="field"
+								class="field ym-disable-keys"
 								type="text"
 								name="from"
 								required
@@ -357,7 +357,7 @@
 							</span>
 							<input
 								id="lead-to"
-								class="field"
+								class="field ym-disable-keys"
 								type="text"
 								name="to"
 								required
@@ -466,7 +466,7 @@
 
 					<div class="cell">
 						<label class="lbl" for="lead-details">Подробности</label>
-						<textarea id="lead-details" class="field" name="details" rows="3" placeholder="Боковая погрузка, нужен гидроборт, груз хрупкий, нужны документы" bind:value={details}></textarea>
+						<textarea id="lead-details" class="field ym-disable-keys" name="details" rows="3" placeholder="Боковая погрузка, нужен гидроборт, груз хрупкий, нужны документы" bind:value={details}></textarea>
 					</div>
 					</div>
 					</div>
@@ -482,13 +482,13 @@
 						{@render phoneField()}
 						<div class="cell">
 							<label class="lbl" for="lead-name">Как к вам обращаться</label>
-							<input id="lead-name" class="field" type="text" name="name" autocomplete="name" bind:value={name} />
+							<input id="lead-name" class="field ym-disable-keys" type="text" name="name" autocomplete="name" bind:value={name} />
 						</div>
 					</div>
 
 					<div class="cell">
 						<label class="lbl" for="lead-company">Компания или ИНН</label>
-						<input id="lead-company" class="field" type="text" name="company" autocomplete="organization" bind:value={companyName} />
+						<input id="lead-company" class="field ym-disable-keys" type="text" name="company" autocomplete="organization" bind:value={companyName} />
 					</div>
 
 					<fieldset class="cell">

@@ -59,6 +59,7 @@
 		text-rendering: optimizeLegibility;
 		-webkit-text-size-adjust: 100%;
 		scroll-padding-top: 6rem;
+		scroll-padding-bottom: var(--cookie-h, 0px);
 	}
 
 	body {
